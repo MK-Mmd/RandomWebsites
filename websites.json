@@ -1,0 +1,12 @@
+[
+    {
+        "title": "SeriesHub",
+        "description": "سامانه مشاهده و مدیریت اطلاعات سریال‌ها و برنامه‌ها.",
+        "path": "./SeriesHub/",
+        "icon": "🎬",
+        "tags": [
+            "Entertainment",
+            "WebApp"
+        ]
+    }
+]
