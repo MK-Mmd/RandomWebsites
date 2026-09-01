@@ -233,10 +233,12 @@
 				مجموعه‌ای از ابزارها و پروژه‌های وب سبک و تجربی
 			</p>
 			<div class="search-box">
+				<!-- افزوده شدن aria-label برای دسترس‌پذیری -->
 				<input
 					type="text"
 					id="searchInput"
 					placeholder="جست‌وجوی پروژه..."
+					aria-label="جست‌وجوی پروژه"
 				/>
 			</div>
 		</header>
@@ -253,9 +255,20 @@
 			let websitesList = [];
 			const grid = document.getElementById("cardsGrid");
 			const searchInput = document.getElementById("searchInput");
+			let debounceTimer; // متغیر برای دی‌باونس
+
+			// تابع کمکی برای جلوگیری از XSS
+			function escapeHTML(str) {
+				if (!str) return "";
+				return String(str)
+					.replace(/&/g, "&amp;")
+					.replace(/</g, "&lt;")
+					.replace(/>/g, "&gt;")
+					.replace(/"/g, "&quot;")
+					.replace(/'/g, "&#39;");
+			}
 
 			function renderCards(filterText = "") {
-				grid.innerHTML = "";
 				const filtered = websitesList.filter(
 					(site) =>
 						(site.title || "")
@@ -277,31 +290,40 @@
 					return;
 				}
 
-				filtered.forEach((site) => {
-					const tagsHTML = (site.tags || [])
-						.map((tag) => `<span class="tag">${tag}</span>`)
-						.join("");
-					const card = document.createElement("div");
-					card.className = "card";
-					card.innerHTML = `
-          <div class="card-content">
-            <div class="card-header">
-              <div class="card-icon">${site.icon || "🌐"}</div>
-            </div>
-            <h2 class="card-title">${site.title}</h2>
-            <p class="card-desc">${site.description || ""}</p>
-            <div class="card-tags">${tagsHTML}</div>
-          </div>
-          <a href="${site.path}" class="btn-visit">مشاهده و ورود &larr;</a>
-        `;
-					grid.appendChild(card);
-				});
+				// بهینه‌سازی رندر: ساخت رشته HTML و تزریق یک‌باره
+				const cardsHTML = filtered
+					.map((site) => {
+						const tagsHTML = (site.tags || [])
+							.map(
+								(tag) =>
+									`<span class="tag">${escapeHTML(tag)}</span>`,
+							)
+							.join("");
+
+						return `
+					<div class="card">
+						<div class="card-content">
+							<div class="card-header">
+								<div class="card-icon">${escapeHTML(site.icon) || "🌐"}</div>
+							</div>
+							<h2 class="card-title">${escapeHTML(site.title)}</h2>
+							<p class="card-desc">${escapeHTML(site.description || "")}</p>
+							<div class="card-tags">${tagsHTML}</div>
+						</div>
+						<a href="${escapeHTML(site.path)}" class="btn-visit">مشاهده و ورود &larr;</a>
+					</div>`;
+					})
+					.join("");
+
+				grid.innerHTML = cardsHTML;
 			}
 
-			// واکشی داده‌ها از فایل JSON
+			// واکشی داده‌ها از فایل JSON با اعمال استراتژی کش مرورگر
 			async function loadWebsites() {
 				try {
-					const response = await fetch("./websites.json");
+					const response = await fetch("./websites.json", {
+						cache: "force-cache",
+					});
 					if (!response.ok)
 						throw new Error("Network response was not ok");
 					websitesList = await response.json();
@@ -312,8 +334,12 @@
 				}
 			}
 
+			// پیاده‌سازی دی‌باونس روی رویداد تایپ
 			searchInput.addEventListener("input", (e) => {
-				renderCards(e.target.value.trim());
+				clearTimeout(debounceTimer);
+				debounceTimer = setTimeout(() => {
+					renderCards(e.target.value.trim());
+				}, 300); // ۳۰۰ میلی‌ثانیه تاخیر برای جلوگیری از رندر مکرر در حین تایپ
 			});
 
 			loadWebsites();

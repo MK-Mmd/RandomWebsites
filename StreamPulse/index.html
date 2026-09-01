@@ -212,7 +212,7 @@
 						<!-- Subtitle Auto/Manual Status -->
 						<div
 							id="subStatus"
-							class="text-xs text-slate-400 flex items-center space-x-2 hidden pt-1"
+							class="text-xs text-slate-400 items-center space-x-2 hidden pt-1 flex"
 						>
 							<div
 								class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"
@@ -347,8 +347,24 @@
 
 			let art = null;
 			let activeAbortController = null;
+			let pendingLocalSubtitle = null; // برای ذخیره زیرنویسی که قبل از اجرای ویدیو آپلود شده
 			const WORKER_PROXY_URL =
 				"https://streampulse.mohammadmokhtari3683.workers.dev/?url=";
+
+			// تابع کمکی برای جلوگیری از XSS
+			function escapeHTML(str) {
+				return String(str).replace(
+					/[&<>"']/g,
+					(c) =>
+						({
+							"&": "&amp;",
+							"<": "&lt;",
+							">": "&gt;",
+							'"': "&quot;",
+							"'": "&#39;",
+						})[c],
+				);
+			}
 
 			function resolvePlaybackUrl(originalUrl) {
 				const useProxy = document.getElementById("useProxy").checked;
@@ -380,7 +396,7 @@
 
 				try {
 					const response = await fetch(streamUrl, {
-						headers: { Range: "bytes=0-31457280" },
+						headers: { Range: "bytes=0-31457280" }, // دریافت ۳۰ مگابایت اول
 						signal: activeAbortController.signal,
 					});
 
@@ -596,14 +612,18 @@
 				art.on("ready", () => {
 					lucide.createIcons();
 
-					if (externalSubUrl) {
+					// اعمال زیرنویسی که قبل از لود ویدیو آپلود شده بود
+					if (pendingLocalSubtitle) {
+						applyLocalSubtitleFile(pendingLocalSubtitle);
+						pendingLocalSubtitle = null;
+					} else if (externalSubUrl) {
 						subStatus.classList.remove("hidden");
 						subStatusDot.className =
 							"w-2 h-2 rounded-full bg-green-500";
 						subStatusText.innerText =
 							"External Subtitle Loaded via URL.";
 					} else {
-						// Auto-scan MKV softsubs if no manual sub provided
+						// اگر زیرنویس آفلاین یا اکسترنال نداشتیم، دنبال SoftSub بگرد
 						extractMKVSubtitles(streamUrl);
 					}
 				});
@@ -617,14 +637,26 @@
 
 			// --- Subtitle File Loader Helper ---
 			function applyLocalSubtitleFile(file) {
-				if (!file || !art) return;
-				const objectUrl = URL.createObjectURL(file);
-				art.subtitle.switch(objectUrl, { name: file.name });
-				art.notice.show = `Subtitle Loaded: ${file.name}`;
+				if (!file) return;
 
 				const subStatus = document.getElementById("subStatus");
 				const subStatusText = document.getElementById("subStatusText");
 				const subStatusDot = document.getElementById("subStatusDot");
+
+				if (!art) {
+					// اگر پلیر هنوز باز نشده، فایل را برای بعد نگه دار
+					pendingLocalSubtitle = file;
+					subStatus.classList.remove("hidden");
+					subStatusDot.className =
+						"w-2 h-2 rounded-full bg-brand-500";
+					subStatusText.innerText = `Subtitle Ready: ${file.name} (Waiting for video)`;
+					return;
+				}
+
+				const objectUrl = URL.createObjectURL(file);
+				art.subtitle.switch(objectUrl, { name: file.name });
+				art.notice.show = `Subtitle Loaded: ${file.name}`;
+
 				subStatus.classList.remove("hidden");
 				subStatusDot.className = "w-2 h-2 rounded-full bg-green-500";
 				subStatusText.innerText = `External Subtitle Loaded: ${file.name}`;
@@ -687,21 +719,26 @@
 				const history = JSON.parse(
 					localStorage.getItem("stream_history") || "[]",
 				);
+
 				if (history.length === 0) {
 					list.innerHTML =
 						'<li class="text-slate-600 italic">No previous streams.</li>';
 					return;
 				}
+
+				// رفع مشکل امنیتی XSS و حذف onClick درون‌خطی
 				list.innerHTML = history
-					.map(
-						(item) => `
-                <li class="truncate bg-slate-950 p-2.5 rounded-xl border border-darkborder/60 hover:border-brand-500/50 cursor-pointer flex items-center justify-between transition" onclick="loadFromHistory('${item}')">
-                    <span class="truncate flex-1 text-slate-300 hover:text-white">${item}</span>
-                    <i data-lucide="play" class="w-3.5 h-3.5 text-brand-500 ml-2 flex-shrink-0"></i>
-                </li>
-            `,
-					)
+					.map((item) => {
+						const escapedUrl = escapeHTML(item);
+						return `
+						<li data-url="${escapedUrl}" class="history-item truncate bg-slate-950 p-2.5 rounded-xl border border-darkborder/60 hover:border-brand-500/50 cursor-pointer flex items-center justify-between transition">
+							<span class="truncate flex-1 text-slate-300 hover:text-white">${escapedUrl}</span>
+							<i data-lucide="play" class="w-3.5 h-3.5 text-brand-500 ml-2 flex-shrink-0"></i>
+						</li>
+					`;
+					})
 					.join("");
+
 				lucide.createIcons();
 			}
 
@@ -710,6 +747,16 @@
 				loadPlayer(url);
 				saveToHistory(url);
 			};
+
+			// استفاده از Event Delegation برای آیتم‌های تاریخچه
+			document
+				.getElementById("historyList")
+				.addEventListener("click", (e) => {
+					const li = e.target.closest(".history-item");
+					if (li && li.dataset.url) {
+						window.loadFromHistory(li.dataset.url);
+					}
+				});
 
 			document
 				.getElementById("btnClearHistory")

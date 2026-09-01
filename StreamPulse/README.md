@@ -21,7 +21,7 @@ Hosted completely client-side on **GitHub Pages** with zero backend requirements
 ## 🚀 Live Demo
 
 Check out the live player on GitHub Pages:  
-👉 **`https://MK-Mmd.github.io/stream-pulse/`**
+👉 **https://MK-Mmd.github.io/RandomWebsites/StreamPulse**
 
 ---
 
