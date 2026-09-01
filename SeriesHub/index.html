@@ -1,0 +1,1735 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Series Hub — Runtime Analytics</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				--bg: #090b12;
+				--bg-elevated: #10141f;
+				--surface: rgba(255, 255, 255, 0.045);
+				--surface-hover: rgba(255, 255, 255, 0.075);
+				--border: rgba(255, 255, 255, 0.09);
+				--border-soft: rgba(255, 255, 255, 0.05);
+				--text: #e9ecf3;
+				--text-dim: #9199ad;
+				--text-faint: #5c6478;
+				--teal: #5eead4;
+				--teal-dim: rgba(94, 234, 212, 0.14);
+				--violet: #a78bfa;
+				--violet-dim: rgba(167, 139, 250, 0.14);
+				--amber: #fbbf24;
+				--danger: #f87171;
+				--radius-lg: 18px;
+				--radius-md: 12px;
+				--radius-sm: 8px;
+				--font-display: "Space Grotesk", sans-serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "JetBrains Mono", monospace;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				background:
+					radial-gradient(
+						ellipse 900px 500px at 15% -10%,
+						rgba(94, 234, 212, 0.08),
+						transparent 60%
+					),
+					radial-gradient(
+						ellipse 900px 600px at 90% 0%,
+						rgba(167, 139, 250, 0.07),
+						transparent 55%
+					),
+					var(--bg);
+				color: var(--text);
+				font-family: var(--font-body);
+				min-height: 100vh;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			a {
+				color: inherit;
+				text-decoration: none;
+			}
+			button {
+				font-family: inherit;
+				cursor: pointer;
+			}
+			::selection {
+				background: var(--teal-dim);
+				color: var(--teal);
+			}
+
+			:focus-visible {
+				outline: 2px solid var(--teal);
+				outline-offset: 2px;
+				border-radius: 4px;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					animation-duration: 0.001ms !important;
+					animation-iteration-count: 1 !important;
+					transition-duration: 0.001ms !important;
+					scroll-behavior: auto !important;
+				}
+			}
+
+			.wrap {
+				max-width: 1280px;
+				margin: 0 auto;
+				padding: 28px 28px 80px;
+			}
+
+			/* ===== HEADER ===== */
+			header.top {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 24px;
+				justify-content: space-between;
+				align-items: flex-end;
+				margin-bottom: 28px;
+			}
+			.brand {
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+			}
+			.brand .mark {
+				font-family: var(--font-display);
+				font-weight: 700;
+				font-size: 1.55rem;
+				letter-spacing: -0.02em;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+			}
+			.brand .mark .dot {
+				width: 9px;
+				height: 9px;
+				border-radius: 50%;
+				background: var(--teal);
+				box-shadow: 0 0 0 4px var(--teal-dim);
+			}
+			.brand .sub {
+				color: var(--text-dim);
+				font-size: 0.86rem;
+			}
+
+			.readout {
+				display: flex;
+				gap: 0;
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-md);
+				overflow: hidden;
+			}
+			.readout .cell {
+				padding: 12px 20px;
+				border-right: 1px solid var(--border-soft);
+				min-width: 118px;
+			}
+			.readout .cell:last-child {
+				border-right: none;
+			}
+			.readout .cell .label {
+				font-size: 0.62rem;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--text-faint);
+				margin-bottom: 5px;
+				font-weight: 600;
+			}
+			.readout .cell .value {
+				font-family: var(--font-mono);
+				font-weight: 600;
+				font-size: 1.28rem;
+				color: var(--teal);
+				font-variant-numeric: tabular-nums;
+				letter-spacing: -0.01em;
+			}
+			.readout .cell.alt .value {
+				color: var(--violet);
+			}
+
+			/* ===== CONTROLS ===== */
+			.controls {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 12px;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 22px;
+				padding-bottom: 20px;
+				border-bottom: 1px solid var(--border-soft);
+			}
+			.controls-left,
+			.controls-right {
+				display: flex;
+				gap: 10px;
+				align-items: center;
+				flex-wrap: wrap;
+			}
+
+			.ghost-btn,
+			.solid-btn {
+				font-family: var(--font-body);
+				font-size: 0.86rem;
+				font-weight: 500;
+				border-radius: var(--radius-sm);
+				border: 1px solid var(--border);
+				padding: 9px 14px;
+				color: var(--text);
+				background: var(--surface);
+				transition:
+					background 0.15s,
+					border-color 0.15s;
+				appearance: none;
+			}
+			.ghost-btn:hover {
+				background: var(--surface-hover);
+				border-color: rgba(255, 255, 255, 0.16);
+			}
+			.solid-btn {
+				background: var(--teal);
+				color: #04231c;
+				border-color: var(--teal);
+				font-weight: 600;
+			}
+			.solid-btn:hover {
+				filter: brightness(1.08);
+			}
+
+			/* ===== CUSTOM DROPDOWN ===== */
+			.dd {
+				position: relative;
+			}
+			.dd-trigger {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				font-family: var(--font-body);
+				font-size: 0.86rem;
+				font-weight: 500;
+				border-radius: var(--radius-sm);
+				border: 1px solid var(--border);
+				padding: 9px 12px 9px 14px;
+				color: var(--text);
+				background: var(--surface);
+				transition:
+					background 0.15s,
+					border-color 0.15s;
+				min-width: 170px;
+			}
+			.dd-trigger:hover {
+				background: var(--surface-hover);
+				border-color: rgba(255, 255, 255, 0.16);
+			}
+			.dd.open .dd-trigger {
+				background: var(--surface-hover);
+				border-color: var(--teal);
+			}
+			.dd-trigger-label {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.dd-chevron {
+				flex-shrink: 0;
+				color: var(--text-faint);
+				transition: transform 0.15s ease;
+			}
+			.dd.open .dd-chevron {
+				transform: rotate(180deg);
+				color: var(--teal);
+			}
+			.dd-menu {
+				position: absolute;
+				top: calc(100% + 6px);
+				left: 0;
+				right: 0;
+				z-index: 40;
+				background: var(--bg-elevated);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-md);
+				box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+				padding: 6px;
+				margin: 0;
+				list-style: none;
+				max-height: 280px;
+				overflow-y: auto;
+				min-width: max-content;
+			}
+			.dd-menu[hidden] {
+				display: none;
+			}
+			.dd-option {
+				padding: 9px 12px;
+				border-radius: 7px;
+				font-size: 0.85rem;
+				color: var(--text-dim);
+				cursor: pointer;
+				white-space: nowrap;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 14px;
+			}
+			.dd-option:hover,
+			.dd-option.focused {
+				background: var(--surface-hover);
+				color: var(--text);
+			}
+			.dd-option.selected {
+				color: var(--teal);
+				font-weight: 600;
+			}
+			.dd-option .check {
+				opacity: 0;
+				color: var(--teal);
+				font-size: 0.75rem;
+			}
+			.dd-option.selected .check {
+				opacity: 1;
+			}
+			.icon-btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 36px;
+				height: 36px;
+				border-radius: var(--radius-sm);
+				border: 1px solid var(--border);
+				background: var(--surface);
+				color: var(--text-dim);
+				transition:
+					background 0.15s,
+					color 0.15s,
+					transform 0.4s;
+			}
+			.icon-btn:hover {
+				background: var(--surface-hover);
+				color: var(--teal);
+			}
+			.icon-btn.spin svg {
+				animation: spin 0.7s linear;
+			}
+			@keyframes spin {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+
+			.list-name-tag {
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				color: var(--text-faint);
+				padding: 9px 2px;
+			}
+
+			/* ===== GRID ===== */
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+				gap: 20px;
+			}
+
+			.card {
+				display: flex;
+				flex-direction: column;
+				background: var(--surface);
+				border: 1px solid var(--border-soft);
+				border-radius: var(--radius-lg);
+				overflow: hidden;
+				transition:
+					transform 0.18s ease,
+					border-color 0.18s ease,
+					background 0.18s ease;
+			}
+			.card:hover {
+				transform: translateY(-3px);
+				border-color: rgba(94, 234, 212, 0.35);
+				background: var(--surface-hover);
+			}
+
+			.poster-wrap {
+				position: relative;
+				aspect-ratio: 2/3;
+				background: var(--bg-elevated);
+				overflow: hidden;
+			}
+			.poster-wrap img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				display: block;
+			}
+			.poster-wrap .no-art {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 100%;
+				color: var(--text-faint);
+				font-family: var(--font-display);
+				font-size: 0.85rem;
+				text-align: center;
+				padding: 10px;
+			}
+
+			.badge {
+				position: absolute;
+				top: 9px;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				font-weight: 600;
+				padding: 4px 8px;
+				border-radius: 20px;
+				backdrop-filter: blur(8px);
+				display: flex;
+				align-items: center;
+				gap: 4px;
+				letter-spacing: 0.01em;
+			}
+			.badge-runtime {
+				left: 9px;
+				background: rgba(9, 11, 18, 0.62);
+				color: var(--teal);
+				border: 1px solid rgba(94, 234, 212, 0.3);
+			}
+			.badge-imdb {
+				right: 9px;
+				background: rgba(9, 11, 18, 0.62);
+				color: var(--amber);
+				border: 1px solid rgba(251, 191, 36, 0.3);
+			}
+
+			.card-body {
+				padding: 12px 14px 8px;
+				flex: 1;
+			}
+			.card-body h3 {
+				font-family: var(--font-display);
+				font-size: 0.96rem;
+				font-weight: 600;
+				margin: 0 0 6px;
+				line-height: 1.25;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.meta-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 6px;
+			}
+			.genres {
+				display: flex;
+				gap: 5px;
+				overflow: hidden;
+				flex: 1;
+				min-width: 0;
+			}
+			.genre-tag {
+				font-size: 0.64rem;
+				color: var(--text-dim);
+				background: var(--violet-dim);
+				padding: 2px 7px;
+				border-radius: 20px;
+				white-space: nowrap;
+				font-weight: 500;
+			}
+			.rating {
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				color: var(--amber);
+				font-weight: 600;
+				white-space: nowrap;
+				flex-shrink: 0;
+			}
+
+			.runtime-meter {
+				height: 4px;
+				background: var(--bg-elevated);
+				margin: 10px 14px 0;
+				border-radius: 3px;
+				overflow: hidden;
+			}
+			.runtime-meter .fill {
+				height: 100%;
+				background: linear-gradient(90deg, var(--teal), var(--violet));
+				border-radius: 3px;
+			}
+
+			.card-footer {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 9px 14px 13px;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				color: var(--text-dim);
+			}
+			.card-footer .total {
+				color: var(--text);
+				font-weight: 600;
+			}
+
+			.card.error {
+			}
+			.card.error .poster-wrap {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+			.card.error .card-body h3 {
+				color: var(--text-dim);
+				white-space: normal;
+			}
+			.err-note {
+				font-size: 0.76rem;
+				color: var(--text-faint);
+				line-height: 1.4;
+			}
+
+			/* skeleton */
+			.skeleton {
+				background: linear-gradient(
+					100deg,
+					var(--bg-elevated) 30%,
+					rgba(255, 255, 255, 0.06) 50%,
+					var(--bg-elevated) 70%
+				);
+				background-size: 200% 100%;
+				animation: shimmer 1.4s infinite;
+			}
+			@keyframes shimmer {
+				0% {
+					background-position: 200% 0;
+				}
+				100% {
+					background-position: -200% 0;
+				}
+			}
+			.skel-line {
+				height: 10px;
+				border-radius: 4px;
+				margin: 0 14px 8px;
+			}
+
+			.empty-state {
+				grid-column: 1/-1;
+				text-align: center;
+				padding: 70px 20px;
+				color: var(--text-dim);
+			}
+			.empty-state .big {
+				font-family: var(--font-display);
+				font-size: 1.1rem;
+				color: var(--text);
+				margin-bottom: 6px;
+			}
+
+			/* ===== MODAL ===== */
+			.modal-overlay {
+				position: fixed;
+				inset: 0;
+				background: rgba(4, 5, 9, 0.7);
+				backdrop-filter: blur(3px);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				z-index: 50;
+				padding: 20px;
+			}
+			.modal-overlay[hidden] {
+				display: none;
+			}
+			.modal {
+				background: var(--bg-elevated);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-lg);
+				width: 100%;
+				max-width: 440px;
+				padding: 26px;
+			}
+			.modal h2 {
+				font-family: var(--font-display);
+				font-size: 1.15rem;
+				margin: 0 0 4px;
+			}
+			.modal p.hint {
+				color: var(--text-dim);
+				font-size: 0.83rem;
+				margin: 0 0 18px;
+			}
+			.field {
+				margin-bottom: 16px;
+			}
+			.field label {
+				display: block;
+				font-size: 0.76rem;
+				color: var(--text-dim);
+				margin-bottom: 6px;
+				font-weight: 500;
+			}
+			.field input,
+			.field textarea {
+				width: 100%;
+				background: var(--surface);
+				border: 1px solid var(--border);
+				color: var(--text);
+				border-radius: var(--radius-sm);
+				padding: 10px 12px;
+				font-family: var(--font-body);
+				font-size: 0.88rem;
+				resize: vertical;
+			}
+			.field textarea {
+				min-height: 96px;
+				line-height: 1.5;
+			}
+			.field textarea.mono-area {
+				min-height: 150px;
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				line-height: 1.55;
+			}
+			.modal-actions {
+				display: flex;
+				justify-content: flex-end;
+				gap: 10px;
+				margin-top: 6px;
+			}
+
+			.tab-row {
+				display: flex;
+				gap: 4px;
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: var(--radius-sm);
+				padding: 4px;
+				margin-bottom: 18px;
+			}
+			.tab-btn {
+				flex: 1;
+				text-align: center;
+				padding: 8px 10px;
+				border-radius: 6px;
+				border: none;
+				background: transparent;
+				color: var(--text-dim);
+				font-size: 0.82rem;
+				font-weight: 500;
+				transition:
+					background 0.15s,
+					color 0.15s;
+			}
+			.tab-btn.active {
+				background: var(--surface-hover);
+				color: var(--text);
+			}
+			.tab-btn:hover {
+				color: var(--text);
+			}
+
+			footer.foot {
+				margin-top: 50px;
+				text-align: center;
+				color: var(--text-faint);
+				font-size: 0.76rem;
+			}
+			footer.foot span {
+				color: var(--text-dim);
+			}
+
+			@media (max-width: 720px) {
+				.wrap {
+					padding: 18px 14px 60px;
+				}
+				header.top {
+					flex-direction: column;
+					align-items: stretch;
+					gap: 14px;
+				}
+				.readout {
+					width: 100%;
+				}
+				.readout .cell {
+					flex: 1;
+					padding: 10px 8px;
+					min-width: 0;
+				}
+				.readout .cell .value {
+					font-size: 1.05rem;
+				}
+				.controls {
+					flex-direction: column;
+					align-items: stretch;
+				}
+				.controls-left,
+				.controls-right {
+					justify-content: space-between;
+					width: 100%;
+				}
+				.dd {
+					flex: 1;
+				}
+				.dd-trigger {
+					width: 100%;
+					min-width: 0;
+				}
+				.grid {
+					grid-template-columns: repeat(2, 1fr);
+					gap: 10px;
+				}
+				.card-body {
+					padding: 9px 9px 6px;
+				}
+				.card-body h3 {
+					font-size: 0.82rem;
+				}
+				.genre-tag {
+					display: none;
+				}
+				.genre-tag:first-child {
+					display: inline-block;
+				}
+				.runtime-meter {
+					margin: 8px 9px 0;
+				}
+				.card-footer {
+					padding: 7px 9px 10px;
+					font-size: 0.66rem;
+				}
+				.badge {
+					font-size: 0.6rem;
+					padding: 3px 6px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<header class="top">
+				<div class="brand">
+					<div class="mark"><span class="dot"></span>Series Hub</div>
+					<div class="sub">Runtime analytics for your watchlists</div>
+				</div>
+				<div class="readout" id="readout">
+					<div class="cell">
+						<div class="label">Series Queued</div>
+						<div class="value" id="statCount">—</div>
+					</div>
+					<div class="cell alt">
+						<div class="label">Total Runtime</div>
+						<div class="value" id="statTime">—:——</div>
+					</div>
+					<div class="cell">
+						<div class="label">In Days</div>
+						<div class="value" id="statDays">—</div>
+					</div>
+				</div>
+			</header>
+
+			<div class="controls">
+				<div class="controls-left">
+					<div class="dd" id="listDD">
+						<button
+							type="button"
+							class="dd-trigger"
+							id="listDDTrigger"
+							aria-haspopup="listbox"
+							aria-expanded="false"
+						>
+							<span class="dd-trigger-label">Loading…</span>
+							<svg
+								class="dd-chevron"
+								width="10"
+								height="6"
+								viewBox="0 0 10 6"
+								fill="none"
+							>
+								<path
+									d="M1 1l4 4 4-4"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</button>
+						<ul
+							class="dd-menu"
+							id="listDDMenu"
+							role="listbox"
+							aria-label="Active list"
+							hidden
+						></ul>
+					</div>
+					<button class="ghost-btn" id="newListBtn" type="button">
+						+ New list
+					</button>
+				</div>
+				<div class="controls-right">
+					<div class="dd" id="sortDD">
+						<button
+							type="button"
+							class="dd-trigger"
+							id="sortDDTrigger"
+							aria-haspopup="listbox"
+							aria-expanded="false"
+						>
+							<span class="dd-trigger-label">Sort</span>
+							<svg
+								class="dd-chevron"
+								width="10"
+								height="6"
+								viewBox="0 0 10 6"
+								fill="none"
+							>
+								<path
+									d="M1 1l4 4 4-4"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</button>
+						<ul
+							class="dd-menu"
+							id="sortDDMenu"
+							role="listbox"
+							aria-label="Sort order"
+							hidden
+						></ul>
+					</div>
+					<button
+						class="icon-btn"
+						id="refreshBtn"
+						type="button"
+						title="Force refresh — re-fetch this list"
+						aria-label="Force refresh"
+					>
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<polyline points="23 4 23 10 17 10"></polyline>
+							<polyline points="1 20 1 14 7 14"></polyline>
+							<path
+								d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
+							></path>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<div class="grid" id="grid"></div>
+
+			<footer class="foot">
+				Data via <span>TVmaze</span> · cards link out to
+				<span>IMDb</span> · lists are saved on this device
+			</footer>
+		</div>
+
+		<div class="modal-overlay" id="modalOverlay" hidden>
+			<div
+				class="modal"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="modalTitle"
+			>
+				<h2 id="modalTitle">New list</h2>
+
+				<div
+					class="tab-row"
+					role="tablist"
+					aria-label="List creation method"
+				>
+					<button
+						type="button"
+						class="tab-btn active"
+						id="tabBtnManual"
+						role="tab"
+						aria-selected="true"
+					>
+						Single list
+					</button>
+					<button
+						type="button"
+						class="tab-btn"
+						id="tabBtnJson"
+						role="tab"
+						aria-selected="false"
+					>
+						Import JSON
+					</button>
+				</div>
+
+				<div id="paneManual">
+					<p class="hint">
+						Name it, then paste series titles separated by commas or
+						new lines.
+					</p>
+					<div class="field">
+						<label for="newListName">List name</label>
+						<input
+							type="text"
+							id="newListName"
+							placeholder="e.g. Weekend Binge"
+						/>
+					</div>
+					<div class="field">
+						<label for="newListTitles">Series titles</label>
+						<textarea
+							id="newListTitles"
+							placeholder="Breaking Bad, The Bear, Severance"
+						></textarea>
+					</div>
+				</div>
+
+				<div id="paneJson" hidden>
+					<p class="hint">
+						Paste JSON like
+						<code>{"List name": ["Show 1", "Show 2"]}</code>.
+						Matching list names are overwritten; new ones are added.
+					</p>
+					<div class="field">
+						<label for="importJson">JSON</label>
+						<textarea
+							id="importJson"
+							class="mono-area"
+							placeholder='{&#10;  "Downloaded": ["The Bear", "Chernobyl"],&#10;  "Watchlist": ["Severance", "Fargo"]&#10;}'
+						></textarea>
+					</div>
+				</div>
+
+				<div class="modal-actions">
+					<button class="ghost-btn" id="modalCancel" type="button">
+						Cancel
+					</button>
+					<button class="solid-btn" id="modalCreate" type="button">
+						Create list
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<script>
+			(function () {
+				"use strict";
+
+				var LISTS_KEY = "seriesHub.lists.v1";
+				var CACHE_KEY = "seriesHub.cache.v1";
+				var LISTS_FILE = "lists.json";
+				var API = "https://api.tvmaze.com";
+
+				var SORT_OPTIONS = [
+					{ value: "avg_asc", label: "⏱ Shortest episodes" },
+					{ value: "avg_desc", label: "⏱ Longest episodes" },
+					{ value: "total_asc", label: "⏳ Shortest series" },
+					{ value: "total_desc", label: "⏳ Longest series" },
+					{ value: "count_desc", label: "🎬 Most episodes" },
+					{ value: "count_asc", label: "🎬 Fewest episodes" },
+					{ value: "rating_desc", label: "★ Highest rated" },
+					{ value: "alpha_asc", label: "A–Z" },
+				];
+
+				// Fallback used only if lists.json can't be reached (e.g. opened via file:// with no
+				// local server) and nothing has been saved to this browser yet.
+				var FALLBACK_LISTS = {
+					Downloaded: [],
+					Watchlist: [],
+				};
+
+				var lists = {};
+				var cache = loadCache();
+				var activeList = null;
+				var sortMode = "avg_asc"; // default: shortest episode first
+				var loadToken = 0; // guards against stale async renders when list/refresh changes mid-flight
+
+				// ---------- storage ----------
+				function loadSavedLists() {
+					try {
+						var raw = localStorage.getItem(LISTS_KEY);
+						if (raw) return JSON.parse(raw);
+					} catch (e) {}
+					return null;
+				}
+				function fetchListsFile() {
+					return fetch(LISTS_FILE, { cache: "no-store" })
+						.then(function (r) {
+							if (!r.ok) throw new Error("no lists.json");
+							return r.json();
+						})
+						.then(function (json) {
+							if (
+								!json ||
+								typeof json !== "object" ||
+								Array.isArray(json)
+							)
+								throw new Error("bad lists.json");
+							return json;
+						})
+						.catch(function () {
+							return null;
+						});
+				}
+				function saveLists() {
+					try {
+						localStorage.setItem(LISTS_KEY, JSON.stringify(lists));
+					} catch (e) {}
+				}
+				function loadCache() {
+					try {
+						var raw = localStorage.getItem(CACHE_KEY);
+						if (raw) return JSON.parse(raw);
+					} catch (e) {}
+					return {};
+				}
+				function saveCache() {
+					try {
+						localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+					} catch (e) {
+						// cache too large for storage; drop it silently rather than break the app
+					}
+				}
+				function keyOf(title) {
+					return title.trim().toLowerCase();
+				}
+
+				// ---------- formatting ----------
+				function fmtDuration(mins) {
+					if (!mins || mins <= 0) return "—";
+					var h = Math.floor(mins / 60),
+						m = Math.round(mins % 60);
+					if (h <= 0) return m + "m";
+					if (m === 0) return h + "h";
+					return h + "h " + m + "m";
+				}
+				function escapeHtml(s) {
+					return String(s).replace(/[&<>"']/g, function (c) {
+						return {
+							"&": "&amp;",
+							"<": "&lt;",
+							">": "&gt;",
+							'"': "&quot;",
+							"'": "&#39;",
+						}[c];
+					});
+				}
+
+				// ---------- data fetching ----------
+				function fetchSeries(title) {
+					var k = keyOf(title);
+					var cached = cache[k];
+					if (cached && !cached.error) return Promise.resolve(cached);
+					if (cached && cached.error) return Promise.resolve(cached); // don't hammer known-bad lookups
+
+					return fetch(
+						API + "/search/shows?q=" + encodeURIComponent(title),
+					)
+						.then(function (r) {
+							if (!r.ok) throw new Error("search failed");
+							return r.json();
+						})
+						.then(function (results) {
+							if (!results || !results.length)
+								throw new Error("not found");
+							var show = results[0].show;
+							return fetch(
+								API +
+									"/shows/" +
+									show.id +
+									"/episodes?specials=0",
+							)
+								.then(function (r) {
+									if (!r.ok)
+										throw new Error("episodes failed");
+									return r.json();
+								})
+								.then(function (episodes) {
+									var withRuntime = episodes.filter(
+										function (e) {
+											return (
+												typeof e.runtime === "number" &&
+												e.runtime > 0
+											);
+										},
+									);
+									var totalRuntime = withRuntime.reduce(
+										function (sum, e) {
+											return sum + e.runtime;
+										},
+										0,
+									);
+									var episodeCount = withRuntime.length;
+									var avgRuntime = episodeCount
+										? totalRuntime / episodeCount
+										: show.runtime || 0;
+									var record = {
+										title: show.name,
+										queryTitle: title,
+										poster:
+											(show.image &&
+												(show.image.original ||
+													show.image.medium)) ||
+											null,
+										genres: show.genres || [],
+										rating:
+											show.rating && show.rating.average
+												? show.rating.average
+												: null,
+										imdbUrl:
+											show.externals &&
+											show.externals.imdb
+												? "https://www.imdb.com/title/" +
+													show.externals.imdb +
+													"/"
+												: show.url,
+										avgRuntime: avgRuntime,
+										totalRuntime:
+											totalRuntime ||
+											avgRuntime * (episodeCount || 1),
+										episodeCount:
+											episodeCount ||
+											(show._embedded ? 0 : 0),
+										fetchedAt: Date.now(),
+										error: null,
+									};
+									cache[k] = record;
+									saveCache();
+									return record;
+								});
+						})
+						.catch(function (err) {
+							var record = {
+								title: title,
+								queryTitle: title,
+								error: (err && err.message) || "lookup failed",
+								fetchedAt: Date.now(),
+							};
+							cache[k] = record;
+							saveCache();
+							return record;
+						});
+				}
+
+				// ---------- sorting ----------
+				function sortRecords(records, mode) {
+					var arr = records.slice();
+					function ok(r) {
+						return !r.error;
+					}
+					var good = arr.filter(ok),
+						bad = arr.filter(function (r) {
+							return !ok(r);
+						});
+					var cmp;
+					switch (mode) {
+						case "avg_asc":
+							cmp = function (a, b) {
+								return a.avgRuntime - b.avgRuntime;
+							};
+							break;
+						case "avg_desc":
+							cmp = function (a, b) {
+								return b.avgRuntime - a.avgRuntime;
+							};
+							break;
+						case "total_asc":
+							cmp = function (a, b) {
+								return a.totalRuntime - b.totalRuntime;
+							};
+							break;
+						case "total_desc":
+							cmp = function (a, b) {
+								return b.totalRuntime - a.totalRuntime;
+							};
+							break;
+						case "count_desc":
+							cmp = function (a, b) {
+								return b.episodeCount - a.episodeCount;
+							};
+							break;
+						case "count_asc":
+							cmp = function (a, b) {
+								return a.episodeCount - b.episodeCount;
+							};
+							break;
+						case "rating_desc":
+							cmp = function (a, b) {
+								return (b.rating || 0) - (a.rating || 0);
+							};
+							break;
+						default:
+							cmp = function (a, b) {
+								return a.title.localeCompare(b.title);
+							};
+					}
+					good.sort(cmp);
+					return good.concat(bad);
+				}
+
+				// ---------- rendering ----------
+				function skeletonCard(title) {
+					var div = document.createElement("div");
+					div.className = "card";
+					div.innerHTML =
+						'<div class="poster-wrap skeleton"></div>' +
+						'<div class="skel-line skeleton" style="width:70%;margin-top:12px;"></div>' +
+						'<div class="skel-line skeleton" style="width:40%;"></div>';
+					div.dataset.title = keyOf(title);
+					return div;
+				}
+
+				function errorCard(record) {
+					var div = document.createElement("div");
+					div.className = "card error";
+					div.innerHTML =
+						'<div class="poster-wrap"><div class="no-art">🔍<br>No match</div></div>' +
+						'<div class="card-body">' +
+						"<h3>" +
+						escapeHtml(record.queryTitle) +
+						"</h3>" +
+						'<div class="err-note">Couldn\u2019t find this title. Check the spelling or try a more specific name.</div>' +
+						"</div>";
+					return div;
+				}
+
+				function buildCard(record, minAvg, maxAvg) {
+					var a = document.createElement("a");
+					a.className = "card";
+					a.href = record.imdbUrl || "#";
+					a.target = "_blank";
+					a.rel = "noopener noreferrer";
+
+					var range = maxAvg - minAvg;
+					var pct =
+						range > 0
+							? Math.round(
+									((record.avgRuntime - minAvg) / range) *
+										100,
+								)
+							: 100;
+					pct = Math.max(3, Math.min(100, pct)); // tiny floor so the fill is visible, not literally invisible
+					var genreTags = (record.genres || [])
+						.slice(0, 3)
+						.map(function (g) {
+							return (
+								'<span class="genre-tag">' +
+								escapeHtml(g) +
+								"</span>"
+							);
+						})
+						.join("");
+					var ratingHtml = record.rating
+						? '<span class="rating">★ ' +
+							record.rating.toFixed(1) +
+							"</span>"
+						: "";
+
+					a.innerHTML =
+						'<div class="poster-wrap">' +
+						(record.poster
+							? '<img src="' +
+								record.poster +
+								'" alt="" loading="lazy">'
+							: '<div class="no-art">' +
+								escapeHtml(record.title) +
+								"</div>") +
+						'<div class="badge badge-runtime">' +
+						Math.round(record.avgRuntime) +
+						"m/ep</div>" +
+						'<div class="badge badge-imdb">IMDb ↗</div>' +
+						"</div>" +
+						'<div class="card-body">' +
+						"<h3>" +
+						escapeHtml(record.title) +
+						"</h3>" +
+						'<div class="meta-row">' +
+						'<div class="genres">' +
+						genreTags +
+						"</div>" +
+						ratingHtml +
+						"</div>" +
+						"</div>" +
+						'<div class="runtime-meter"><div class="fill" style="width:' +
+						pct +
+						'%"></div></div>' +
+						'<div class="card-footer">' +
+						"<span>" +
+						record.episodeCount +
+						" eps</span>" +
+						'<span class="total">' +
+						fmtDuration(record.totalRuntime) +
+						"</span>" +
+						"</div>";
+					return a;
+				}
+
+				function updateReadout(records) {
+					var good = records.filter(function (r) {
+						return !r.error;
+					});
+					var totalMinutes = good.reduce(function (s, r) {
+						return s + (r.totalRuntime || 0);
+					}, 0);
+					var totalHours = totalMinutes / 60;
+					var days = Math.floor(totalHours / 24);
+					var remHours = Math.round(totalHours - days * 24);
+
+					document.getElementById("statCount").textContent =
+						good.length;
+					document.getElementById("statTime").textContent =
+						Math.floor(totalHours) +
+						"h " +
+						Math.round(totalMinutes % 60) +
+						"m";
+					document.getElementById("statDays").textContent =
+						days + "d " + remHours + "h";
+				}
+
+				function renderList() {
+					var titles = lists[activeList] || [];
+					var grid = document.getElementById("grid");
+					var myToken = ++loadToken;
+					grid.innerHTML = "";
+
+					if (!titles.length) {
+						var empty = document.createElement("div");
+						empty.className = "empty-state";
+						empty.innerHTML =
+							'<div class="big">This list is empty</div>Add some titles from the New list button above.';
+						grid.appendChild(empty);
+						updateReadout([]);
+						return;
+					}
+
+					var placeholders = {};
+					titles.forEach(function (t) {
+						var sk = skeletonCard(t);
+						grid.appendChild(sk);
+						placeholders[keyOf(t)] = sk;
+					});
+
+					var resolved = [];
+					var pending = titles.length;
+
+					titles.forEach(function (title) {
+						fetchSeries(title).then(function (record) {
+							if (myToken !== loadToken) return; // a newer render superseded this one
+							resolved.push(record);
+							pending--;
+							var ph = placeholders[keyOf(title)];
+							if (ph && ph.parentNode) ph.remove();
+
+							// re-render whole grid in sorted order once we have at least this record,
+							// keeping remaining skeletons in place for titles not yet resolved.
+							rebuildGrid(
+								resolved,
+								titles,
+								placeholders,
+								myToken,
+							);
+
+							if (pending === 0) updateReadout(resolved);
+						});
+					});
+				}
+
+				function rebuildGrid(resolved, allTitles, placeholders, token) {
+					if (token !== loadToken) return;
+					var grid = document.getElementById("grid");
+					var resolvedKeys = {};
+					resolved.forEach(function (r) {
+						resolvedKeys[keyOf(r.queryTitle)] = true;
+					});
+
+					var sorted = sortRecords(resolved, sortMode);
+					var goodAvgs = sorted
+						.filter(function (r) {
+							return !r.error;
+						})
+						.map(function (r) {
+							return r.avgRuntime || 0;
+						});
+					var maxAvg = goodAvgs.length
+						? Math.max.apply(null, goodAvgs)
+						: 0;
+					var minAvg = goodAvgs.length
+						? Math.min.apply(null, goodAvgs)
+						: 0;
+
+					grid.innerHTML = "";
+					sorted.forEach(function (r) {
+						grid.appendChild(
+							r.error
+								? errorCard(r)
+								: buildCard(r, minAvg, maxAvg),
+						);
+					});
+					allTitles.forEach(function (t) {
+						if (!resolvedKeys[keyOf(t)]) {
+							grid.appendChild(skeletonCard(t));
+						}
+					});
+				}
+
+				// ---------- custom dropdown ----------
+				function initDropdown(rootId, getOptions, onSelect) {
+					var root = document.getElementById(rootId);
+					var trigger = root.querySelector(".dd-trigger");
+					var label = root.querySelector(".dd-trigger-label");
+					var menu = root.querySelector(".dd-menu");
+
+					function items() {
+						return Array.prototype.slice.call(
+							menu.querySelectorAll(".dd-option"),
+						);
+					}
+
+					function renderOptions() {
+						var opts = getOptions();
+						menu.innerHTML = "";
+						opts.forEach(function (o) {
+							var li = document.createElement("li");
+							li.className =
+								"dd-option" + (o.selected ? " selected" : "");
+							li.setAttribute("role", "option");
+							li.setAttribute(
+								"aria-selected",
+								o.selected ? "true" : "false",
+							);
+							li.dataset.value = o.value;
+							li.innerHTML =
+								"<span>" +
+								escapeHtml(o.label) +
+								'</span><span class="check">✓</span>';
+							li.addEventListener("click", function () {
+								onSelect(o.value);
+								close();
+								trigger.focus();
+							});
+							menu.appendChild(li);
+						});
+						var sel = opts.filter(function (o) {
+							return o.selected;
+						})[0];
+						label.textContent = sel
+							? sel.label
+							: opts[0]
+								? opts[0].label
+								: "—";
+					}
+
+					function focusItem(idx) {
+						var els = items();
+						els.forEach(function (it) {
+							it.classList.remove("focused");
+						});
+						if (els[idx]) {
+							els[idx].classList.add("focused");
+							els[idx].scrollIntoView({ block: "nearest" });
+						}
+					}
+
+					function onDocClick(e) {
+						if (!root.contains(e.target)) close();
+					}
+
+					function onKeydown(e) {
+						var els = items();
+						var idx = els.findIndex(function (it) {
+							return it.classList.contains("focused");
+						});
+						if (e.key === "Escape") {
+							close();
+							trigger.focus();
+						} else if (e.key === "ArrowDown") {
+							e.preventDefault();
+							focusItem(Math.min(els.length - 1, idx + 1));
+						} else if (e.key === "ArrowUp") {
+							e.preventDefault();
+							focusItem(Math.max(0, idx - 1));
+						} else if (e.key === "Enter" || e.key === " ") {
+							e.preventDefault();
+							if (idx >= 0) els[idx].click();
+						}
+					}
+
+					function open() {
+						renderOptions();
+						menu.hidden = false;
+						root.classList.add("open");
+						trigger.setAttribute("aria-expanded", "true");
+						var selIdx = items().findIndex(function (it) {
+							return it.classList.contains("selected");
+						});
+						focusItem(selIdx >= 0 ? selIdx : 0);
+						document.addEventListener("click", onDocClick);
+						document.addEventListener("keydown", onKeydown);
+					}
+					function close() {
+						menu.hidden = true;
+						root.classList.remove("open");
+						trigger.setAttribute("aria-expanded", "false");
+						document.removeEventListener("click", onDocClick);
+						document.removeEventListener("keydown", onKeydown);
+					}
+
+					trigger.addEventListener("click", function () {
+						menu.hidden ? open() : close();
+					});
+					trigger.addEventListener("keydown", function (e) {
+						if (
+							e.key === "ArrowDown" ||
+							e.key === "Enter" ||
+							e.key === " "
+						) {
+							e.preventDefault();
+							if (menu.hidden) open();
+						}
+					});
+
+					renderOptions();
+					return { refresh: renderOptions, close: close };
+				}
+
+				var listDropdown = initDropdown(
+					"listDD",
+					function () {
+						return Object.keys(lists).map(function (name) {
+							return {
+								value: name,
+								label: name + " (" + lists[name].length + ")",
+								selected: name === activeList,
+							};
+						});
+					},
+					function (value) {
+						activeList = value;
+						renderList();
+					},
+				);
+
+				var sortDropdown = initDropdown(
+					"sortDD",
+					function () {
+						return SORT_OPTIONS.map(function (o) {
+							return {
+								value: o.value,
+								label: o.label,
+								selected: o.value === sortMode,
+							};
+						});
+					},
+					function (value) {
+						sortMode = value;
+						var titles = lists[activeList] || [];
+						var resolved = titles
+							.map(function (t) {
+								return cache[keyOf(t)];
+							})
+							.filter(Boolean);
+						rebuildGrid(resolved, titles, {}, loadToken);
+					},
+				);
+
+				// ---------- events ----------
+				document
+					.getElementById("refreshBtn")
+					.addEventListener("click", function () {
+						var btn = this;
+						btn.classList.add("spin");
+						setTimeout(function () {
+							btn.classList.remove("spin");
+						}, 700);
+						var titles = lists[activeList] || [];
+						titles.forEach(function (t) {
+							delete cache[keyOf(t)];
+						});
+						saveCache();
+						renderList();
+					});
+
+				// ---------- new list modal (single list + JSON import tabs) ----------
+				var overlay = document.getElementById("modalOverlay");
+				var tabBtnManual = document.getElementById("tabBtnManual");
+				var tabBtnJson = document.getElementById("tabBtnJson");
+				var paneManual = document.getElementById("paneManual");
+				var paneJson = document.getElementById("paneJson");
+
+				function setTab(tab) {
+					var isManual = tab === "manual";
+					paneManual.hidden = !isManual;
+					paneJson.hidden = isManual;
+					tabBtnManual.classList.toggle("active", isManual);
+					tabBtnJson.classList.toggle("active", !isManual);
+					tabBtnManual.setAttribute(
+						"aria-selected",
+						String(isManual),
+					);
+					tabBtnJson.setAttribute("aria-selected", String(!isManual));
+				}
+				tabBtnManual.addEventListener("click", function () {
+					setTab("manual");
+				});
+				tabBtnJson.addEventListener("click", function () {
+					setTab("json");
+				});
+
+				document
+					.getElementById("newListBtn")
+					.addEventListener("click", function () {
+						document.getElementById("newListName").value = "";
+						document.getElementById("newListTitles").value = "";
+						document.getElementById("importJson").value = "";
+						[
+							document.getElementById("newListName"),
+							document.getElementById("newListTitles"),
+							document.getElementById("importJson"),
+						].forEach(function (el) {
+							el.style.borderColor = "";
+						});
+						setTab("manual");
+						overlay.hidden = false;
+						document.getElementById("newListName").focus();
+					});
+				document
+					.getElementById("modalCancel")
+					.addEventListener("click", function () {
+						overlay.hidden = true;
+					});
+				overlay.addEventListener("click", function (e) {
+					if (e.target === overlay) overlay.hidden = true;
+				});
+				document.addEventListener("keydown", function (e) {
+					if (e.key === "Escape" && !overlay.hidden)
+						overlay.hidden = true;
+				});
+
+				document
+					.getElementById("modalCreate")
+					.addEventListener("click", function () {
+						if (!paneManual.hidden) {
+							var nameEl = document.getElementById("newListName");
+							var titlesEl =
+								document.getElementById("newListTitles");
+							var name = nameEl.value.trim();
+							var titles = titlesEl.value
+								.split(/[,\n]/)
+								.map(function (s) {
+									return s.trim();
+								})
+								.filter(Boolean);
+							nameEl.style.borderColor = name
+								? ""
+								: "var(--danger)";
+							titlesEl.style.borderColor = titles.length
+								? ""
+								: "var(--danger)";
+							if (!name || !titles.length) return;
+
+							lists[name] = titles;
+							saveLists();
+							activeList = name;
+							listDropdown.refresh();
+							overlay.hidden = true;
+							renderList();
+						} else {
+							var ta = document.getElementById("importJson");
+							var parsed;
+							try {
+								parsed = JSON.parse(ta.value.trim());
+							} catch (e) {
+								ta.style.borderColor = "var(--danger)";
+								return;
+							}
+							if (
+								!parsed ||
+								typeof parsed !== "object" ||
+								Array.isArray(parsed)
+							) {
+								ta.style.borderColor = "var(--danger)";
+								return;
+							}
+							var names = Object.keys(parsed);
+							var firstNew = null;
+							names.forEach(function (name) {
+								var titles = parsed[name];
+								if (!Array.isArray(titles)) return;
+								var cleaned = titles
+									.map(function (t) {
+										return String(t).trim();
+									})
+									.filter(Boolean);
+								if (!cleaned.length) return;
+								lists[name] = cleaned;
+								if (firstNew === null) firstNew = name;
+							});
+							if (!firstNew) {
+								ta.style.borderColor = "var(--danger)";
+								return;
+							}
+
+							ta.style.borderColor = "";
+							saveLists();
+							activeList = firstNew;
+							listDropdown.refresh();
+							overlay.hidden = true;
+							renderList();
+						}
+					});
+
+				// ---------- boot ----------
+				// Priority: lists already saved in this browser > lists.json next to this file > built-in fallback.
+				// lists.json is fetched via a relative path, so it only loads when the page is served over
+				// http(s) (e.g. a local server) — most browsers block fetch() of local files from file://.
+				var saved = loadSavedLists();
+				if (saved) {
+					lists = saved;
+					activeList = Object.keys(lists)[0] || null;
+					listDropdown.refresh();
+					sortDropdown.refresh();
+					renderList();
+				} else {
+					fetchListsFile().then(function (fromFile) {
+						lists =
+							fromFile ||
+							JSON.parse(JSON.stringify(FALLBACK_LISTS));
+						saveLists();
+						activeList = Object.keys(lists)[0] || null;
+						listDropdown.refresh();
+						sortDropdown.refresh();
+						renderList();
+					});
+				}
+			})();
+		</script>
+	</body>
+</html>

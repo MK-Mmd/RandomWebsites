@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en" class="dark">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="referrer" content="no-referrer" />
+		<title>StreamPulse - Modern MKV & SoftSub Player</title>
+
+		<link
+			rel="icon"
+			href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>"
+		/>
+
+		<!-- Tailwind CSS CDN -->
+		<script src="https://cdn.tailwindcss.com"></script>
+		<script>
+			tailwind.config = {
+				darkMode: "class",
+				theme: {
+					extend: {
+						colors: {
+							brand: {
+								500: "#6366f1",
+								600: "#4f46e5",
+								700: "#4338ca",
+							},
+							darkbg: "#090D16",
+							darkcard: "#111827",
+							darkborder: "#1F2937",
+						},
+					},
+				},
+			};
+		</script>
+
+		<!-- Lucide Icons -->
+		<script src="https://unpkg.com/lucide@latest"></script>
+
+		<!-- HLS.js & ArtPlayer CDN -->
+		<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+		<script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+
+		<style>
+			body {
+				background-color: #090d16;
+				color: #f3f4f6;
+				font-family:
+					-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+					"Helvetica Neue", Arial, sans-serif;
+			}
+			.art-video-player {
+				border-radius: 1rem;
+				overflow: hidden;
+			}
+			.glow-effect {
+				box-shadow: 0 0 50px -12px rgba(99, 102, 241, 0.25);
+			}
+			.drag-over {
+				border: 2px dashed #6366f1 !important;
+				opacity: 0.85;
+			}
+		</style>
+	</head>
+	<body class="min-h-screen flex flex-col justify-between">
+		<!-- Header -->
+		<header
+			class="border-b border-darkborder bg-darkcard/50 backdrop-blur-md sticky top-0 z-50"
+		>
+			<div
+				class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between"
+			>
+				<div class="flex items-center space-x-3">
+					<div
+						class="p-2 bg-brand-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/20"
+					>
+						<i data-lucide="play" class="w-5 h-5 fill-white"></i>
+					</div>
+					<span
+						class="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-indigo-400"
+					>
+						StreamPulse
+					</span>
+				</div>
+				<div class="flex items-center space-x-3">
+					<button
+						id="btnShare"
+						title="Copy Shareable Link"
+						class="hidden items-center space-x-1.5 text-xs text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-darkborder bg-slate-900/60 hover:bg-slate-800 transition"
+					>
+						<i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+						<span>Share Link</span>
+					</button>
+					<a
+						href="https://github.com/mk-mmd/stream-pulse"
+						target="_blank"
+						class="text-slate-400 hover:text-white transition p-1"
+					>
+						<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+							<path
+								fill-rule="evenodd"
+								clip-rule="evenodd"
+								d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+							/>
+						</svg>
+					</a>
+				</div>
+			</div>
+		</header>
+
+		<!-- Main Container -->
+		<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1">
+			<!-- Stream Form -->
+			<section class="mb-8">
+				<div
+					class="bg-darkcard border border-darkborder rounded-2xl p-5 glow-effect"
+				>
+					<form id="streamForm" class="space-y-4">
+						<div>
+							<div class="flex items-center justify-between mb-2">
+								<label
+									class="block text-xs font-semibold text-slate-400 uppercase tracking-wider"
+									>Video Stream URL (MKV, MP4, M3U8)</label
+								>
+
+								<label
+									class="flex items-center space-x-2 text-xs text-indigo-400 cursor-pointer select-none"
+								>
+									<input
+										type="checkbox"
+										id="useProxy"
+										checked
+										class="w-4 h-4 rounded text-brand-600 bg-slate-900 border-darkborder focus:ring-brand-500"
+									/>
+									<span class="font-medium"
+										>Cloudflare Worker Proxy</span
+									>
+								</label>
+							</div>
+
+							<div class="flex flex-col sm:flex-row gap-2">
+								<div class="relative flex-1">
+									<input
+										type="url"
+										id="videoUrlInput"
+										required
+										placeholder="Paste video stream link here..."
+										class="w-full bg-slate-950 border border-darkborder rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
+									/>
+									<button
+										type="button"
+										id="btnPasteUrl"
+										class="absolute right-3 top-2.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg transition"
+									>
+										Paste
+									</button>
+								</div>
+								<button
+									type="submit"
+									class="bg-brand-600 hover:bg-brand-500 text-white font-medium px-6 py-3 rounded-xl transition duration-200 flex items-center justify-center space-x-2 shadow-lg shadow-brand-600/30 whitespace-nowrap"
+								>
+									<i
+										data-lucide="play"
+										class="w-4 h-4 fill-white"
+									></i>
+									<span>Play Video</span>
+								</button>
+							</div>
+						</div>
+
+						<!-- External Subtitle Controls -->
+						<details class="group text-xs" id="subAccordion">
+							<summary
+								class="cursor-pointer text-slate-400 hover:text-slate-200 transition font-medium flex items-center space-x-1.5 select-none py-1"
+							>
+								<i
+									data-lucide="subtitles"
+									class="w-3.5 h-3.5 text-brand-500"
+								></i>
+								<span
+									>External Subtitles (URL, File Upload or
+									Drag & Drop)</span
+								>
+							</summary>
+							<div
+								class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 pt-3 border-t border-darkborder/50"
+							>
+								<div>
+									<label class="block text-slate-500 mb-1"
+										>Subtitle Link (.srt / .vtt)</label
+									>
+									<input
+										type="url"
+										id="subUrlInput"
+										placeholder="https://domain.com/subtitle.srt"
+										class="w-full bg-slate-950 border border-darkborder rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand-500"
+									/>
+								</div>
+								<div>
+									<label class="block text-slate-500 mb-1"
+										>Upload Local Subtitle File</label
+									>
+									<input
+										type="file"
+										id="subFileInput"
+										accept=".vtt,.srt,.ass"
+										class="w-full text-xs text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer border border-darkborder rounded-xl bg-slate-950"
+									/>
+								</div>
+							</div>
+						</details>
+
+						<!-- Subtitle Auto/Manual Status -->
+						<div
+							id="subStatus"
+							class="text-xs text-slate-400 flex items-center space-x-2 hidden pt-1"
+						>
+							<div
+								class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"
+								id="subStatusDot"
+							></div>
+							<span id="subStatusText"
+								>Initializing subtitle engine...</span
+							>
+						</div>
+					</form>
+				</div>
+			</section>
+
+			<!-- Player Viewport / Drag & Drop Target Area -->
+			<section class="mb-8">
+				<div
+					id="playerViewport"
+					class="relative w-full aspect-video bg-black rounded-2xl border border-darkborder overflow-hidden glow-effect flex items-center justify-center transition"
+				>
+					<div
+						id="idleState"
+						class="text-center p-8 flex flex-col items-center"
+					>
+						<div
+							class="w-16 h-16 rounded-full bg-slate-900/80 border border-darkborder flex items-center justify-center text-slate-500 mb-4"
+						>
+							<i data-lucide="video" class="w-8 h-8"></i>
+						</div>
+						<h3 class="text-base font-semibold text-slate-300 mb-1">
+							Ready to Stream
+						</h3>
+						<p class="text-xs text-slate-500 max-w-sm">
+							Paste a video link above or drag & drop subtitle
+							files directly into this area.
+						</p>
+					</div>
+
+					<div id="artplayer" class="w-full h-full hidden"></div>
+				</div>
+			</section>
+
+			<!-- History & Shortcuts Grid -->
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+				<div
+					class="md:col-span-2 bg-darkcard border border-darkborder rounded-2xl p-5"
+				>
+					<div class="flex items-center justify-between mb-3">
+						<h3
+							class="text-sm font-semibold text-white flex items-center space-x-2"
+						>
+							<i
+								data-lucide="history"
+								class="w-4 h-4 text-brand-500"
+							></i>
+							<span>Recent History</span>
+						</h3>
+						<button
+							id="btnClearHistory"
+							class="text-xs text-slate-500 hover:text-slate-300 transition"
+						>
+							Clear
+						</button>
+					</div>
+					<ul
+						id="historyList"
+						class="space-y-2 text-xs text-slate-400 max-h-36 overflow-y-auto pr-1"
+					>
+						<li class="text-slate-600 italic">
+							No previous streams.
+						</li>
+					</ul>
+				</div>
+
+				<div
+					class="bg-darkcard border border-darkborder rounded-2xl p-5"
+				>
+					<h3
+						class="text-sm font-semibold text-white mb-3 flex items-center space-x-2"
+					>
+						<i
+							data-lucide="keyboard"
+							class="w-4 h-4 text-brand-500"
+						></i>
+						<span>Quick Controls</span>
+					</h3>
+					<div class="space-y-2 text-xs text-slate-400">
+						<div class="flex justify-between items-center">
+							<span
+								class="text-slate-300 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-darkborder"
+								>Space</span
+							>
+							<span>Play / Pause</span>
+						</div>
+						<div class="flex justify-between items-center">
+							<span
+								class="text-slate-300 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-darkborder"
+								>F</span
+							>
+							<span>Fullscreen</span>
+						</div>
+						<div class="flex justify-between items-center">
+							<span
+								class="text-slate-300 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-darkborder"
+								>← / →</span
+							>
+							<span>Seek ±5s</span>
+						</div>
+						<div class="flex justify-between items-center">
+							<span
+								class="text-slate-300 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-darkborder"
+								>M</span
+							>
+							<span>Mute Audio</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</main>
+
+		<footer
+			class="border-t border-darkborder py-6 text-center text-xs text-slate-600"
+		>
+			<p>
+				StreamPulse &bull; MKV Embedded SoftSub Demuxer & External
+				Subtitle Player
+			</p>
+		</footer>
+
+		<!-- App Scripts -->
+		<script>
+			lucide.createIcons();
+
+			let art = null;
+			let activeAbortController = null;
+			const WORKER_PROXY_URL =
+				"https://streampulse.mohammadmokhtari3683.workers.dev/?url=";
+
+			function resolvePlaybackUrl(originalUrl) {
+				const useProxy = document.getElementById("useProxy").checked;
+				if (!useProxy) return originalUrl;
+				if (
+					originalUrl.startsWith(
+						"https://streampulse.mohammadmokhtari3683.workers.dev/",
+					)
+				) {
+					return originalUrl;
+				}
+				return WORKER_PROXY_URL + encodeURIComponent(originalUrl);
+			}
+
+			// --- MKV SoftSub Demuxer (EBML Text Track Parser) ---
+			async function extractMKVSubtitles(streamUrl) {
+				const subStatus = document.getElementById("subStatus");
+				const subStatusText = document.getElementById("subStatusText");
+				const subStatusDot = document.getElementById("subStatusDot");
+
+				subStatus.classList.remove("hidden");
+				subStatusDot.className =
+					"w-2 h-2 rounded-full bg-yellow-400 animate-pulse";
+				subStatusText.innerText =
+					"Scanning MKV stream for embedded SoftSub...";
+
+				if (activeAbortController) activeAbortController.abort();
+				activeAbortController = new AbortController();
+
+				try {
+					const response = await fetch(streamUrl, {
+						headers: { Range: "bytes=0-31457280" },
+						signal: activeAbortController.signal,
+					});
+
+					if (!response.ok && response.status !== 206) {
+						throw new Error("Unable to read MKV stream buffer");
+					}
+
+					const buffer = await response.arrayBuffer();
+					const bytes = new Uint8Array(buffer);
+					const cues = [];
+					const decoder = new TextDecoder("utf-8");
+
+					let i = 0;
+					function readVINT(offset) {
+						const b = bytes[offset];
+						let mask = 0x80;
+						let len = 1;
+						while ((b & mask) === 0 && len <= 8) {
+							mask >>= 1;
+							len++;
+						}
+						let val = b & (mask - 1);
+						for (let k = 1; k < len; k++) {
+							val = val * 256 + bytes[offset + k];
+						}
+						return { val, len };
+					}
+
+					let currentClusterTime = 0;
+					while (i < bytes.length - 10) {
+						if (
+							bytes[i] === 0x1f &&
+							bytes[i + 1] === 0x43 &&
+							bytes[i + 2] === 0xb6 &&
+							bytes[i + 3] === 0x75
+						) {
+							i += 4;
+							const v = readVINT(i);
+							i += v.len;
+						} else if (bytes[i] === 0xe7) {
+							i++;
+							const v = readVINT(i);
+							i += v.len;
+							let tc = 0;
+							for (let k = 0; k < v.val; k++)
+								tc = (tc << 8) | bytes[i + k];
+							currentClusterTime = tc;
+							i += v.val;
+						} else if (bytes[i] === 0xa3 || bytes[i] === 0xa1) {
+							i++;
+							const lenVint = readVINT(i);
+							i += lenVint.len;
+							const blockLen = lenVint.val;
+							const blockStart = i;
+
+							if (blockStart + blockLen <= bytes.length) {
+								const trackVint = readVINT(i);
+								i += trackVint.len;
+								const relTime = (bytes[i] << 8) | bytes[i + 1];
+								const signedRelTime =
+									relTime & 0x8000
+										? relTime - 0x10000
+										: relTime;
+								i += 3;
+
+								const payloadLen = blockLen - (i - blockStart);
+								if (payloadLen > 0 && payloadLen < 1000) {
+									const textChunk = decoder
+										.decode(
+											bytes.subarray(i, i + payloadLen),
+										)
+										.trim();
+									if (
+										textChunk &&
+										!textChunk.includes("\0") &&
+										textChunk.length > 1
+									) {
+										const cleanText = textChunk
+											.replace(/\{[^}]+\}/g, "")
+											.trim();
+										if (
+											cleanText &&
+											/[a-zA-Z0-9\u0600-\u06FF]/.test(
+												cleanText,
+											)
+										) {
+											const startTime = Math.max(
+												0,
+												(currentClusterTime +
+													signedRelTime) /
+													1000,
+											);
+											cues.push({
+												start: startTime,
+												end: startTime + 3.5,
+												text: cleanText,
+											});
+										}
+									}
+								}
+							}
+							i = blockStart + blockLen;
+						} else {
+							i++;
+						}
+					}
+
+					if (cues.length > 0) {
+						let vtt = "WEBVTT\n\n";
+						cues.sort((a, b) => a.start - b.start);
+
+						cues.forEach((cue, index) => {
+							const fmt = (s) =>
+								new Date(s * 1000).toISOString().substr(11, 12);
+							vtt += `${index + 1}\n${fmt(cue.start)} --> ${fmt(cue.end)}\n${cue.text}\n\n`;
+						});
+
+						const vttBlob = new Blob([vtt], { type: "text/vtt" });
+						const vttUrl = URL.createObjectURL(vttBlob);
+
+						if (art) {
+							art.subtitle.switch(vttUrl, {
+								name: "Embedded SoftSub",
+							});
+							art.notice.show = `Loaded ${cues.length} SoftSub lines automatically!`;
+						}
+
+						subStatusDot.className =
+							"w-2 h-2 rounded-full bg-green-500";
+						subStatusText.innerText = `Embedded SoftSub Active (${cues.length} lines parsed).`;
+					} else {
+						subStatusDot.className =
+							"w-2 h-2 rounded-full bg-slate-500";
+						subStatusText.innerText =
+							"No embedded softsub tracks found in buffer.";
+					}
+				} catch (err) {
+					if (err.name !== "AbortError") {
+						subStatusDot.className =
+							"w-2 h-2 rounded-full bg-slate-500";
+						subStatusText.innerText = "Stream active.";
+					}
+				}
+			}
+
+			// --- Main Player Initializer ---
+			function loadPlayer(rawVideoUrl, externalSubUrl = "") {
+				const idleContainer = document.getElementById("idleState");
+				const playerContainer = document.getElementById("artplayer");
+				const shareBtn = document.getElementById("btnShare");
+				const subStatus = document.getElementById("subStatus");
+				const subStatusText = document.getElementById("subStatusText");
+				const subStatusDot = document.getElementById("subStatusDot");
+
+				idleContainer.classList.add("hidden");
+				playerContainer.classList.remove("hidden");
+				shareBtn.classList.remove("hidden");
+				shareBtn.classList.add("flex");
+
+				if (art) art.destroy(false);
+
+				const streamUrl = resolvePlaybackUrl(rawVideoUrl);
+				const isHLS = rawVideoUrl.includes(".m3u8");
+
+				art = new Artplayer({
+					container: "#artplayer",
+					url: streamUrl,
+					type: isHLS ? "m3u8" : "auto",
+					autoplay: true,
+					autoMini: true,
+					playbackRate: true,
+					aspectRatio: true,
+					screenshot: true,
+					setting: true,
+					pip: true,
+					fullscreen: true,
+					fullscreenWeb: true,
+					theme: "#6366f1",
+					customType: {
+						m3u8: function (video, url, art) {
+							if (Hls.isSupported()) {
+								if (art.hls) art.hls.destroy();
+								const hls = new Hls();
+								hls.loadSource(url);
+								hls.attachMedia(video);
+								art.hls = hls;
+								art.on("destroy", () => hls.destroy());
+							} else if (
+								video.canPlayType(
+									"application/vnd.apple.mpegurl",
+								)
+							) {
+								video.src = url;
+							}
+						},
+					},
+					subtitle: {
+						url: externalSubUrl
+							? resolvePlaybackUrl(externalSubUrl)
+							: "",
+						type: "vtt",
+						style: {
+							color: "#FFE600",
+							fontSize: "24px",
+							textShadow:
+								"0 2px 4px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,1)",
+						},
+						encoding: "utf-8",
+					},
+					subtitleOffset: true,
+				});
+
+				art.on("ready", () => {
+					lucide.createIcons();
+
+					if (externalSubUrl) {
+						subStatus.classList.remove("hidden");
+						subStatusDot.className =
+							"w-2 h-2 rounded-full bg-green-500";
+						subStatusText.innerText =
+							"External Subtitle Loaded via URL.";
+					} else {
+						// Auto-scan MKV softsubs if no manual sub provided
+						extractMKVSubtitles(streamUrl);
+					}
+				});
+
+				art.on("error", (err) => {
+					console.warn("Playback error:", err);
+					art.notice.show =
+						"Stream playback failed. Check connection or worker status.";
+				});
+			}
+
+			// --- Subtitle File Loader Helper ---
+			function applyLocalSubtitleFile(file) {
+				if (!file || !art) return;
+				const objectUrl = URL.createObjectURL(file);
+				art.subtitle.switch(objectUrl, { name: file.name });
+				art.notice.show = `Subtitle Loaded: ${file.name}`;
+
+				const subStatus = document.getElementById("subStatus");
+				const subStatusText = document.getElementById("subStatusText");
+				const subStatusDot = document.getElementById("subStatusDot");
+				subStatus.classList.remove("hidden");
+				subStatusDot.className = "w-2 h-2 rounded-full bg-green-500";
+				subStatusText.innerText = `External Subtitle Loaded: ${file.name}`;
+			}
+
+			// --- Drag & Drop Subtitle Handling ---
+			const dropZone = document.getElementById("playerViewport");
+			["dragenter", "dragover"].forEach((name) => {
+				dropZone.addEventListener(name, (e) => {
+					e.preventDefault();
+					dropZone.classList.add("drag-over");
+				});
+			});
+			["dragleave", "drop"].forEach((name) => {
+				dropZone.addEventListener(name, (e) => {
+					e.preventDefault();
+					dropZone.classList.remove("drag-over");
+				});
+			});
+			dropZone.addEventListener("drop", (e) => {
+				const files = e.dataTransfer.files;
+				if (files && files.length > 0) {
+					applyLocalSubtitleFile(files[0]);
+				}
+			});
+
+			// --- URL Query Params Handling ---
+			function checkUrlParams() {
+				const params = new URLSearchParams(window.location.search);
+				const source = params.get("source");
+				const sub = params.get("sub") || "";
+
+				if (source) {
+					document.getElementById("videoUrlInput").value = source;
+					if (sub) document.getElementById("subUrlInput").value = sub;
+					loadPlayer(source, sub);
+					saveToHistory(source);
+				}
+			}
+
+			// --- History Management ---
+			function saveToHistory(url) {
+				try {
+					let history = JSON.parse(
+						localStorage.getItem("stream_history") || "[]",
+					);
+					history = history.filter((item) => item !== url);
+					history.unshift(url);
+					if (history.length > 5) history.pop();
+					localStorage.setItem(
+						"stream_history",
+						JSON.stringify(history),
+					);
+					renderHistory();
+				} catch (e) {}
+			}
+
+			function renderHistory() {
+				const list = document.getElementById("historyList");
+				const history = JSON.parse(
+					localStorage.getItem("stream_history") || "[]",
+				);
+				if (history.length === 0) {
+					list.innerHTML =
+						'<li class="text-slate-600 italic">No previous streams.</li>';
+					return;
+				}
+				list.innerHTML = history
+					.map(
+						(item) => `
+                <li class="truncate bg-slate-950 p-2.5 rounded-xl border border-darkborder/60 hover:border-brand-500/50 cursor-pointer flex items-center justify-between transition" onclick="loadFromHistory('${item}')">
+                    <span class="truncate flex-1 text-slate-300 hover:text-white">${item}</span>
+                    <i data-lucide="play" class="w-3.5 h-3.5 text-brand-500 ml-2 flex-shrink-0"></i>
+                </li>
+            `,
+					)
+					.join("");
+				lucide.createIcons();
+			}
+
+			window.loadFromHistory = function (url) {
+				document.getElementById("videoUrlInput").value = url;
+				loadPlayer(url);
+				saveToHistory(url);
+			};
+
+			document
+				.getElementById("btnClearHistory")
+				.addEventListener("click", () => {
+					localStorage.removeItem("stream_history");
+					renderHistory();
+				});
+
+			// --- Event Listeners ---
+			document
+				.getElementById("streamForm")
+				.addEventListener("submit", (e) => {
+					e.preventDefault();
+					const videoUrl = document
+						.getElementById("videoUrlInput")
+						.value.trim();
+					const subUrl = document
+						.getElementById("subUrlInput")
+						.value.trim();
+
+					if (videoUrl) {
+						loadPlayer(videoUrl, subUrl);
+						saveToHistory(videoUrl);
+					}
+				});
+
+			document
+				.getElementById("subFileInput")
+				.addEventListener("change", function (e) {
+					if (e.target.files && e.target.files[0]) {
+						applyLocalSubtitleFile(e.target.files[0]);
+					}
+				});
+
+			document
+				.getElementById("btnPasteUrl")
+				.addEventListener("click", async () => {
+					try {
+						const text = await navigator.clipboard.readText();
+						if (text)
+							document.getElementById("videoUrlInput").value =
+								text;
+					} catch (err) {
+						alert("Paste manually into the box.");
+					}
+				});
+
+			document
+				.getElementById("btnShare")
+				.addEventListener("click", () => {
+					const videoUrl = document
+						.getElementById("videoUrlInput")
+						.value.trim();
+					const subUrl = document
+						.getElementById("subUrlInput")
+						.value.trim();
+					const shareUrl = new URL(
+						window.location.origin + window.location.pathname,
+					);
+
+					if (videoUrl) shareUrl.searchParams.set("source", videoUrl);
+					if (subUrl) shareUrl.searchParams.set("sub", subUrl);
+
+					navigator.clipboard
+						.writeText(shareUrl.toString())
+						.then(() => {
+							alert("Stream link copied to clipboard!");
+						});
+				});
+
+			window.addEventListener("DOMContentLoaded", () => {
+				checkUrlParams();
+				renderHistory();
+			});
+		</script>
+	</body>
+</html>

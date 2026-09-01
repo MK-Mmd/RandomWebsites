@@ -2,7 +2,7 @@
     {
         "title": "SeriesHub",
         "description": "سامانه مشاهده و مدیریت اطلاعات سریال‌ها و برنامه‌ها.",
-        "path": "https://mk-mmd.github.io/series-hub/",
+        "path": "./series-hub/",
         "icon": "🎬",
         "tags": [
             "Entertainment",
@@ -12,7 +12,7 @@
     {
         "title": "StreamPulse",
         "description": "ویدیو پلیر آنلاین پیشرفته با پشتیبانی از HLS، MKV و زیرنویس‌های جانبی.",
-        "path": "https://mk-mmd.github.io/stream-pulse/",
+        "path": "./stream-pulse/",
         "icon": "▶️",
         "tags": [
             "VideoPlayer",
