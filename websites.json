@@ -2,7 +2,7 @@
     {
         "title": "SeriesHub",
         "description": "سامانه مشاهده و مدیریت اطلاعات سریال‌ها و برنامه‌ها.",
-        "path": "./series-hub/",
+        "path": "./SeriesHub/",
         "icon": "🎬",
         "tags": [
             "Entertainment",
@@ -12,7 +12,7 @@
     {
         "title": "StreamPulse",
         "description": "ویدیو پلیر آنلاین پیشرفته با پشتیبانی از HLS، MKV و زیرنویس‌های جانبی.",
-        "path": "./stream-pulse/",
+        "path": "./StreamPulse/",
         "icon": "▶️",
         "tags": [
             "VideoPlayer",
