@@ -312,6 +312,7 @@
 			.dd-option.selected .check {
 				opacity: 1;
 			}
+
 			.icon-btn {
 				display: inline-flex;
 				align-items: center;
@@ -338,13 +339,6 @@
 				to {
 					transform: rotate(360deg);
 				}
-			}
-
-			.list-name-tag {
-				font-family: var(--font-mono);
-				font-size: 0.78rem;
-				color: var(--text-faint);
-				padding: 9px 2px;
 			}
 
 			/* ===== GRID ===== */
@@ -495,8 +489,6 @@
 				font-weight: 600;
 			}
 
-			.card.error {
-			}
 			.card.error .poster-wrap {
 				display: flex;
 				align-items: center;
@@ -582,6 +574,14 @@
 				color: var(--text-dim);
 				font-size: 0.83rem;
 				margin: 0 0 18px;
+				line-height: 1.5;
+			}
+			.modal p.hint code {
+				background: var(--surface);
+				padding: 1px 5px;
+				border-radius: 4px;
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
 			}
 			.field {
 				margin-bottom: 16px;
@@ -897,7 +897,11 @@
 				<div id="paneManual">
 					<p class="hint">
 						Name it, then paste series titles separated by commas or
-						new lines.
+						new lines.<br />
+						If two shows share an exact title, add
+						<code>(YYYY)</code> for the premiere year, or
+						<code>@id</code> for an exact TVmaze show id — e.g.
+						<code>Utopia (2020)</code> or <code>Utopia @1988</code>.
 					</p>
 					<div class="field">
 						<label for="newListName">List name</label>
@@ -911,7 +915,7 @@
 						<label for="newListTitles">Series titles</label>
 						<textarea
 							id="newListTitles"
-							placeholder="Breaking Bad, The Bear, Severance"
+							placeholder="Breaking Bad, The Bear, Utopia (2020)"
 						></textarea>
 					</div>
 				</div>
@@ -919,7 +923,7 @@
 				<div id="paneJson" hidden>
 					<p class="hint">
 						Paste JSON like
-						<code>{"List name": ["Show 1", "Show 2"]}</code>.
+						<code>{"List name": ["Show 1", "Show 2 (2020)"]}</code>.
 						Matching list names are overwritten; new ones are added.
 					</p>
 					<div class="field">
@@ -927,7 +931,7 @@
 						<textarea
 							id="importJson"
 							class="mono-area"
-							placeholder='{&#10;  "Downloaded": ["The Bear", "Chernobyl"],&#10;  "Watchlist": ["Severance", "Fargo"]&#10;}'
+							placeholder='{&#10;  "Downloaded": ["The Bear", "Chernobyl"],&#10;  "Watchlist": ["Severance", "Utopia (2020)"]&#10;}'
 						></textarea>
 					</div>
 				</div>
@@ -966,8 +970,80 @@
 				// Fallback used only if lists.json can't be reached (e.g. opened via file:// with no
 				// local server) and nothing has been saved to this browser yet.
 				var FALLBACK_LISTS = {
-					Downloaded: [],
-					Watchlist: [],
+					Downloaded: [
+						"The Big Bang Theory",
+						"13 Reasons Why",
+						"Manifest",
+						"The Boys",
+						"Succession",
+						"Peaky Blinders",
+						"FROM",
+						"True Detective",
+						"The Bear",
+						"Silo",
+						"Dark",
+						"Euphoria",
+						"Tulsa King",
+						"The Walking Dead: Daryl Dixon",
+						"The Walking Dead: Dead City",
+						"Lupin",
+						"Utopia",
+						"The Haunting of Hill House",
+						"Sausage Party: Foodtopia",
+						"Quarry",
+					],
+					Watchlist: [
+						"Shrinking",
+						"Modern Family",
+						"Suits",
+						"President Curtis",
+						"Sherlock",
+						"Wayward Pines",
+						"Utopia",
+						"Tulsa King",
+						"True Detective",
+						"The Haunting of Hill House",
+						"The Big Bang Theory",
+						"Sausage Party: Foodtopia",
+						"Quarry",
+						"Manifest",
+						"Lupin",
+						"Chernobyl",
+						"Houdini",
+						"Broadchurch",
+						"Sweet Tooth",
+						"Hunters",
+						"Euphoria",
+						"13 Reasons Why",
+						"This Is Going to Hurt",
+						"The Bear",
+						"The Terminal List: Dark Wolf",
+						"Why Women Kill",
+						"The IT Crowd",
+						"FROM",
+						"Silo",
+						"Succession",
+						"Peaky Blinders",
+						"Masters of the Air",
+						"The Sopranos",
+						"Dexter",
+						"The Americans",
+						"Widow's Bay",
+						"The Day",
+						"Presumed Innocent",
+						"1899",
+						"The Walking Dead: Dead City",
+						"Defending Jacob",
+						"Dark",
+						"The Boys",
+						"Lost",
+						"Into the Night",
+						"Bad Sisters",
+						"Black Bird",
+						"The 100",
+						"HIS & HERS",
+						"The Walking Dead: Daryl Dixon",
+					],
 				};
 
 				var lists = {};
@@ -1026,6 +1102,32 @@
 					return title.trim().toLowerCase();
 				}
 
+				// Lets a list entry disambiguate a title that collides with another show:
+				//   "Utopia (2020)"  -> matches by premiere year when TVmaze has more than one "Utopia"
+				//   "Utopia @1988"   -> pins an exact TVmaze show id, skipping search entirely
+				function parseEntry(raw) {
+					var title = String(raw).trim();
+					var id = null,
+						year = null;
+
+					var idMatch = title.match(/@(\d+)\s*$/);
+					if (idMatch) {
+						id = parseInt(idMatch[1], 10);
+						title = title.slice(0, idMatch.index).trim();
+					}
+					var yearMatch = title.match(/\((\d{4})\)\s*$/);
+					if (yearMatch) {
+						year = parseInt(yearMatch[1], 10);
+						title = title.slice(0, yearMatch.index).trim();
+					}
+					return {
+						raw: String(raw).trim(),
+						title: title,
+						year: year,
+						id: id,
+					};
+				}
+
 				// ---------- formatting ----------
 				function fmtDuration(mins) {
 					if (!mins || mins <= 0) return "—";
@@ -1048,23 +1150,74 @@
 				}
 
 				// ---------- data fetching ----------
-				function fetchSeries(title) {
-					var k = keyOf(title);
+				function fetchSeries(rawTitle) {
+					var k = keyOf(rawTitle);
 					var cached = cache[k];
-					if (cached && !cached.error) return Promise.resolve(cached);
-					if (cached && cached.error) return Promise.resolve(cached); // don't hammer known-bad lookups
+					if (cached) return Promise.resolve(cached); // covers both good records and known-bad lookups
 
-					return fetch(
-						API + "/search/shows?q=" + encodeURIComponent(title),
-					)
-						.then(function (r) {
-							if (!r.ok) throw new Error("search failed");
-							return r.json();
-						})
-						.then(function (results) {
-							if (!results || !results.length)
-								throw new Error("not found");
-							var show = results[0].show;
+					var entry = parseEntry(rawTitle);
+
+					var showPromise;
+					if (entry.id) {
+						// Explicit pin — bypass search/matching entirely.
+						showPromise = fetch(API + "/shows/" + entry.id).then(
+							function (r) {
+								if (!r.ok) throw new Error("show id not found");
+								return r.json();
+							},
+						);
+					} else {
+						showPromise = fetch(
+							API +
+								"/search/shows?q=" +
+								encodeURIComponent(entry.title),
+						)
+							.then(function (r) {
+								if (!r.ok) throw new Error("search failed");
+								return r.json();
+							})
+							.then(function (results) {
+								if (!results || !results.length)
+									throw new Error("not found");
+								var shows = results.map(function (r) {
+									return r.show;
+								});
+								var lowerTitle = entry.title.toLowerCase();
+
+								// Prefer an exact title match over TVmaze's relevance ranking — this alone
+								// avoids most spinoff/franchise mixups (e.g. a show being swapped for a
+								// more popular relative with a similar but not identical name).
+								var exact = shows.filter(function (s) {
+									return (
+										s.name &&
+										s.name.trim().toLowerCase() ===
+											lowerTitle
+									);
+								});
+								var candidates = exact.length ? exact : shows;
+
+								// If more than one show shares the exact title (a remake), narrow by year hint.
+								if (entry.year && candidates.length > 1) {
+									var withYear = candidates.filter(
+										function (s) {
+											return (
+												s.premiered &&
+												parseInt(
+													s.premiered.slice(0, 4),
+													10,
+												) === entry.year
+											);
+										},
+									);
+									if (withYear.length) candidates = withYear;
+								}
+								return candidates[0];
+							});
+					}
+
+					return showPromise
+						.then(function (show) {
+							if (!show) throw new Error("not found");
 							return fetch(
 								API +
 									"/shows/" +
@@ -1097,7 +1250,7 @@
 										: show.runtime || 0;
 									var record = {
 										title: show.name,
-										queryTitle: title,
+										queryTitle: entry.raw,
 										poster:
 											(show.image &&
 												(show.image.original ||
@@ -1119,9 +1272,7 @@
 										totalRuntime:
 											totalRuntime ||
 											avgRuntime * (episodeCount || 1),
-										episodeCount:
-											episodeCount ||
-											(show._embedded ? 0 : 0),
+										episodeCount: episodeCount,
 										fetchedAt: Date.now(),
 										error: null,
 									};
@@ -1132,8 +1283,8 @@
 						})
 						.catch(function (err) {
 							var record = {
-								title: title,
-								queryTitle: title,
+								title: entry.raw,
+								queryTitle: entry.raw,
 								error: (err && err.message) || "lookup failed",
 								fetchedAt: Date.now(),
 							};
@@ -1220,7 +1371,7 @@
 						"<h3>" +
 						escapeHtml(record.queryTitle) +
 						"</h3>" +
-						'<div class="err-note">Couldn\u2019t find this title. Check the spelling or try a more specific name.</div>' +
+						'<div class="err-note">Couldn\u2019t find this title. Check the spelling, or try a more specific name.</div>' +
 						"</div>";
 					return div;
 				}
@@ -1241,6 +1392,7 @@
 								)
 							: 100;
 					pct = Math.max(3, Math.min(100, pct)); // tiny floor so the fill is visible, not literally invisible
+
 					var genreTags = (record.genres || [])
 						.slice(0, 3)
 						.map(function (g) {
