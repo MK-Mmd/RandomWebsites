@@ -969,28 +969,79 @@
 
 				const FALLBACK_LISTS = {
 					Downloaded: [
-						"The Big Bang Theory", "13 Reasons Why", "Manifest", "The Boys",
-						"Succession", "Peaky Blinders", "FROM", "True Detective",
-						"The Bear", "Silo", "Dark", "Euphoria", "Tulsa King",
-						"The Walking Dead: Daryl Dixon", "The Walking Dead: Dead City",
-						"Lupin", "Utopia", "The Haunting of Hill House",
-						"Sausage Party: Foodtopia", "Quarry"
+						"The Big Bang Theory",
+						"13 Reasons Why",
+						"Manifest",
+						"The Boys",
+						"Succession",
+						"Peaky Blinders",
+						"FROM",
+						"True Detective",
+						"The Bear",
+						"Silo",
+						"Dark",
+						"Euphoria",
+						"Tulsa King",
+						"The Walking Dead: Daryl Dixon",
+						"The Walking Dead: Dead City",
+						"Lupin",
+						"Utopia",
+						"The Haunting of Hill House",
+						"Sausage Party: Foodtopia",
+						"Quarry",
 					],
 					Watchlist: [
-						"Shrinking", "Modern Family", "Suits", "President Curtis",
-						"Sherlock", "Wayward Pines", "Utopia", "Tulsa King",
-						"True Detective", "The Haunting of Hill House", "The Big Bang Theory",
-						"Sausage Party: Foodtopia", "Quarry", "Manifest", "Lupin",
-						"Chernobyl", "Houdini", "Broadchurch", "Sweet Tooth", "Hunters",
-						"Euphoria", "13 Reasons Why", "This Is Going to Hurt", "The Bear",
-						"The Terminal List: Dark Wolf", "Why Women Kill", "The IT Crowd",
-						"FROM", "Silo", "Succession", "Peaky Blinders", "Masters of the Air",
-						"The Sopranos", "Dexter", "The Americans", "Widow's Bay", "The Day",
-						"Presumed Innocent", "1899", "The Walking Dead: Dead City",
-						"Defending Jacob", "Dark", "The Boys", "Lost", "Into the Night",
-						"Bad Sisters", "Black Bird", "The 100", "HIS & HERS",
-						"The Walking Dead: Daryl Dixon"
-					]
+						"Shrinking",
+						"Modern Family",
+						"Suits",
+						"President Curtis",
+						"Sherlock",
+						"Wayward Pines",
+						"Utopia",
+						"Tulsa King",
+						"True Detective",
+						"The Haunting of Hill House",
+						"The Big Bang Theory",
+						"Sausage Party: Foodtopia",
+						"Quarry",
+						"Manifest",
+						"Lupin",
+						"Chernobyl",
+						"Houdini",
+						"Broadchurch",
+						"Sweet Tooth",
+						"Hunters",
+						"Euphoria",
+						"13 Reasons Why",
+						"This Is Going to Hurt",
+						"The Bear",
+						"The Terminal List: Dark Wolf",
+						"Why Women Kill",
+						"The IT Crowd",
+						"FROM",
+						"Silo",
+						"Succession",
+						"Peaky Blinders",
+						"Masters of the Air",
+						"The Sopranos",
+						"Dexter",
+						"The Americans",
+						"Widow's Bay",
+						"The Day",
+						"Presumed Innocent",
+						"1899",
+						"The Walking Dead: Dead City",
+						"Defending Jacob",
+						"Dark",
+						"The Boys",
+						"Lost",
+						"Into the Night",
+						"Bad Sisters",
+						"Black Bird",
+						"The 100",
+						"HIS & HERS",
+						"The Walking Dead: Daryl Dixon",
+					],
 				};
 
 				let lists = {};
@@ -1004,39 +1055,57 @@
 					try {
 						const raw = localStorage.getItem(LISTS_KEY);
 						return raw ? JSON.parse(raw) : null;
-					} catch { return null; }
+					} catch {
+						return null;
+					}
 				};
 
 				const fetchListsFile = async () => {
 					try {
-						const r = await fetch(LISTS_FILE, { cache: "no-store" });
+						const r = await fetch(LISTS_FILE, {
+							cache: "no-store",
+						});
 						if (!r.ok) return null;
 						const json = await r.json();
-						if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+						if (
+							!json ||
+							typeof json !== "object" ||
+							Array.isArray(json)
+						)
+							return null;
 						return json;
-					} catch { return null; }
+					} catch {
+						return null;
+					}
 				};
 
 				const saveLists = () => {
-					try { localStorage.setItem(LISTS_KEY, JSON.stringify(lists)); } catch {}
+					try {
+						localStorage.setItem(LISTS_KEY, JSON.stringify(lists));
+					} catch {}
 				};
 
 				const loadCache = () => {
 					try {
 						const raw = localStorage.getItem(CACHE_KEY);
 						return raw ? JSON.parse(raw) : {};
-					} catch { return {}; }
+					} catch {
+						return {};
+					}
 				};
 
 				const saveCache = () => {
-					try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch {}
+					try {
+						localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+					} catch {}
 				};
 
 				const keyOf = (title) => title.trim().toLowerCase();
 
 				const parseEntry = (raw) => {
 					let title = String(raw).trim();
-					let id = null, year = null;
+					let id = null,
+						year = null;
 
 					const idMatch = title.match(/@(\d+)\s*$/);
 					if (idMatch) {
@@ -1061,17 +1130,32 @@
 					return `${h}h ${m}m`;
 				};
 
-				const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({
-					"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-				})[c]);
+				const escapeHtml = (s) =>
+					String(s).replace(
+						/[&<>"']/g,
+						(c) =>
+							({
+								"&": "&amp;",
+								"<": "&lt;",
+								">": "&gt;",
+								'"': "&quot;",
+								"'": "&#39;",
+							})[c],
+					);
 
-				const processWithConcurrency = async (items, concurrency, worker) => {
+				const processWithConcurrency = async (
+					items,
+					concurrency,
+					worker,
+				) => {
 					let i = 0;
-					const runners = Array.from({ length: concurrency }).map(async () => {
-						while (i < items.length) {
-							await worker(items[i++]);
-						}
-					});
+					const runners = Array.from({ length: concurrency }).map(
+						async () => {
+							while (i < items.length) {
+								await worker(items[i++]);
+							}
+						},
+					);
 					await Promise.all(runners);
 				};
 
@@ -1084,7 +1168,7 @@
 
 					try {
 						// تاخیر کوتاه برای جلوگیری از خطای 429 TVmaze
-						await new Promise(r => setTimeout(r, 250));
+						await new Promise((r) => setTimeout(r, 250));
 
 						let show;
 						if (entry.id) {
@@ -1092,18 +1176,32 @@
 							if (!r.ok) throw new Error("show id not found");
 							show = await r.json();
 						} else {
-							const r = await fetch(`${API}/search/shows?q=${encodeURIComponent(entry.title)}`);
+							const r = await fetch(
+								`${API}/search/shows?q=${encodeURIComponent(entry.title)}`,
+							);
 							if (!r.ok) throw new Error("search failed");
 							const results = await r.json();
-							if (!results || !results.length) throw new Error("not found");
+							if (!results || !results.length)
+								throw new Error("not found");
 
-							const shows = results.map(res => res.show);
+							const shows = results.map((res) => res.show);
 							const lowerTitle = entry.title.toLowerCase();
-							const exact = shows.filter(s => s.name && s.name.trim().toLowerCase() === lowerTitle);
+							const exact = shows.filter(
+								(s) =>
+									s.name &&
+									s.name.trim().toLowerCase() === lowerTitle,
+							);
 							let candidates = exact.length ? exact : shows;
 
 							if (entry.year && candidates.length > 1) {
-								const withYear = candidates.filter(s => s.premiered && parseInt(s.premiered.slice(0, 4), 10) === entry.year);
+								const withYear = candidates.filter(
+									(s) =>
+										s.premiered &&
+										parseInt(
+											s.premiered.slice(0, 4),
+											10,
+										) === entry.year,
+								);
 								if (withYear.length) candidates = withYear;
 							}
 							show = candidates[0];
@@ -1111,29 +1209,46 @@
 
 						if (!show) throw new Error("not found");
 
-						const epRes = await fetch(`${API}/shows/${show.id}/episodes?specials=0`);
+						const epRes = await fetch(
+							`${API}/shows/${show.id}/episodes?specials=0`,
+						);
 						if (!epRes.ok) throw new Error("episodes failed");
 						const episodes = await epRes.json();
 
-						const withRuntime = episodes.filter(e => typeof e.runtime === "number" && e.runtime > 0);
-						const totalRuntime = withRuntime.reduce((sum, e) => sum + e.runtime, 0);
+						const withRuntime = episodes.filter(
+							(e) =>
+								typeof e.runtime === "number" && e.runtime > 0,
+						);
+						const totalRuntime = withRuntime.reduce(
+							(sum, e) => sum + e.runtime,
+							0,
+						);
 						const episodeCount = withRuntime.length;
-						const avgRuntime = episodeCount ? totalRuntime / episodeCount : (show.runtime || 0);
+						const avgRuntime = episodeCount
+							? totalRuntime / episodeCount
+							: show.runtime || 0;
 
 						const record = {
 							title: show.name,
 							queryTitle: entry.raw,
-							poster: show.image?.original || show.image?.medium || null,
+							poster:
+								show.image?.original ||
+								show.image?.medium ||
+								null,
 							genres: show.genres || [],
 							rating: show.rating?.average || null,
-							imdbUrl: show.externals?.imdb ? `https://www.imdb.com/title/${show.externals.imdb}/` : show.url,
+							imdbUrl: show.externals?.imdb
+								? `https://www.imdb.com/title/${show.externals.imdb}/`
+								: show.url,
 							avgRuntime,
-							totalRuntime: totalRuntime || (avgRuntime * (episodeCount || 1)),
+							totalRuntime:
+								totalRuntime ||
+								avgRuntime * (episodeCount || 1),
 							episodeCount,
 							fetchedAt: Date.now(),
 							error: null,
 						};
-						
+
 						cache[k] = record;
 						saveCache();
 						return record;
@@ -1152,19 +1267,25 @@
 
 				// ---------- sorting ----------
 				const sortRecords = (records, mode) => {
-					const good = records.filter(r => !r.error);
-					const bad = records.filter(r => r.error);
-					
-					const cmp = {
-						avg_asc: (a, b) => a.avgRuntime - b.avgRuntime,
-						avg_desc: (a, b) => b.avgRuntime - a.avgRuntime,
-						total_asc: (a, b) => a.totalRuntime - b.totalRuntime,
-						total_desc: (a, b) => b.totalRuntime - a.totalRuntime,
-						count_desc: (a, b) => b.episodeCount - a.episodeCount,
-						count_asc: (a, b) => a.episodeCount - b.episodeCount,
-						rating_desc: (a, b) => (b.rating || 0) - (a.rating || 0),
-						alpha_asc: (a, b) => a.title.localeCompare(b.title),
-					}[mode] || ((a, b) => a.title.localeCompare(b.title));
+					const good = records.filter((r) => !r.error);
+					const bad = records.filter((r) => r.error);
+
+					const cmp =
+						{
+							avg_asc: (a, b) => a.avgRuntime - b.avgRuntime,
+							avg_desc: (a, b) => b.avgRuntime - a.avgRuntime,
+							total_asc: (a, b) =>
+								a.totalRuntime - b.totalRuntime,
+							total_desc: (a, b) =>
+								b.totalRuntime - a.totalRuntime,
+							count_desc: (a, b) =>
+								b.episodeCount - a.episodeCount,
+							count_asc: (a, b) =>
+								a.episodeCount - b.episodeCount,
+							rating_desc: (a, b) =>
+								(b.rating || 0) - (a.rating || 0),
+							alpha_asc: (a, b) => a.title.localeCompare(b.title),
+						}[mode] || ((a, b) => a.title.localeCompare(b.title));
 
 					return [...good.sort(cmp), ...bad];
 				};
@@ -1203,13 +1324,26 @@
 					a.rel = "noopener noreferrer";
 
 					const range = maxAvg - minAvg;
-					let pct = range > 0 ? Math.round(((record.avgRuntime - minAvg) / range) * 100) : 100;
+					let pct =
+						range > 0
+							? Math.round(
+									((record.avgRuntime - minAvg) / range) *
+										100,
+								)
+							: 100;
 					pct = Math.max(3, Math.min(100, pct)); // حداقل مقدار برای نمایش گرافیکی
 
-					const genreTags = (record.genres || []).slice(0, 3)
-						.map(g => `<span class="genre-tag">${escapeHtml(g)}</span>`).join("");
-					
-					const ratingHtml = record.rating ? `<span class="rating">★ ${record.rating.toFixed(1)}</span>` : "";
+					const genreTags = (record.genres || [])
+						.slice(0, 3)
+						.map(
+							(g) =>
+								`<span class="genre-tag">${escapeHtml(g)}</span>`,
+						)
+						.join("");
+
+					const ratingHtml = record.rating
+						? `<span class="rating">★ ${record.rating.toFixed(1)}</span>`
+						: "";
 
 					a.innerHTML = `
 						<div class="poster-wrap">
@@ -1234,15 +1368,21 @@
 				};
 
 				const updateReadout = (records) => {
-					const good = records.filter(r => !r.error);
-					const totalMinutes = good.reduce((s, r) => s + (r.totalRuntime || 0), 0);
+					const good = records.filter((r) => !r.error);
+					const totalMinutes = good.reduce(
+						(s, r) => s + (r.totalRuntime || 0),
+						0,
+					);
 					const totalHours = totalMinutes / 60;
 					const days = Math.floor(totalHours / 24);
-					const remHours = Math.round(totalHours - (days * 24));
+					const remHours = Math.round(totalHours - days * 24);
 
-					document.getElementById("statCount").textContent = good.length;
-					document.getElementById("statTime").textContent = `${Math.floor(totalHours)}h ${Math.round(totalMinutes % 60)}m`;
-					document.getElementById("statDays").textContent = `${days}d ${remHours}h`;
+					document.getElementById("statCount").textContent =
+						good.length;
+					document.getElementById("statTime").textContent =
+						`${Math.floor(totalHours)}h ${Math.round(totalMinutes % 60)}m`;
+					document.getElementById("statDays").textContent =
+						`${days}d ${remHours}h`;
 				};
 
 				const renderList = async () => {
@@ -1254,7 +1394,8 @@
 					if (!titles.length) {
 						const empty = document.createElement("div");
 						empty.className = "empty-state";
-						empty.innerHTML = '<div class="big">This list is empty</div>Add some titles from the New list button above.';
+						empty.innerHTML =
+							'<div class="big">This list is empty</div>Add some titles from the New list button above.';
 						grid.appendChild(empty);
 						updateReadout([]);
 						return;
@@ -1262,7 +1403,7 @@
 
 					// ذخیره رفرنس اسکلتون‌ها برای بروزرسانی درجا (In-place)
 					const placeholders = new Map();
-					titles.forEach(t => {
+					titles.forEach((t) => {
 						const sk = skeletonCard(t);
 						grid.appendChild(sk);
 						placeholders.set(keyOf(t), sk);
@@ -1274,15 +1415,23 @@
 					await processWithConcurrency(titles, 3, async (title) => {
 						const record = await fetchSeries(title);
 						if (myToken !== loadToken) return;
-						
-						resolved.push(record);
-						
-						const goodAvgs = resolved.filter(r => !r.error).map(r => r.avgRuntime || 0);
-						const maxAvg = goodAvgs.length ? Math.max(...goodAvgs) : 0;
-						const minAvg = goodAvgs.length ? Math.min(...goodAvgs) : 0;
 
-						const newCard = record.error ? errorCard(record) : buildCard(record, minAvg, maxAvg);
-						
+						resolved.push(record);
+
+						const goodAvgs = resolved
+							.filter((r) => !r.error)
+							.map((r) => r.avgRuntime || 0);
+						const maxAvg = goodAvgs.length
+							? Math.max(...goodAvgs)
+							: 0;
+						const minAvg = goodAvgs.length
+							? Math.min(...goodAvgs)
+							: 0;
+
+						const newCard = record.error
+							? errorCard(record)
+							: buildCard(record, minAvg, maxAvg);
+
 						// جایگزینی درجا و جلوگیری از DOM Thrashing
 						const ph = placeholders.get(keyOf(title));
 						if (ph) {
@@ -1296,14 +1445,20 @@
 					if (myToken !== loadToken) return;
 
 					// مرتب‌سازی نهایی پس از بارگذاری کامل تمامی داده‌ها
-					const goodAvgs = resolved.filter(r => !r.error).map(r => r.avgRuntime || 0);
+					const goodAvgs = resolved
+						.filter((r) => !r.error)
+						.map((r) => r.avgRuntime || 0);
 					const maxAvg = goodAvgs.length ? Math.max(...goodAvgs) : 0;
 					const minAvg = goodAvgs.length ? Math.min(...goodAvgs) : 0;
-					
+
 					const sorted = sortRecords(resolved, sortMode);
 					grid.innerHTML = "";
-					sorted.forEach(r => {
-						grid.appendChild(r.error ? errorCard(r) : buildCard(r, minAvg, maxAvg));
+					sorted.forEach((r) => {
+						grid.appendChild(
+							r.error
+								? errorCard(r)
+								: buildCard(r, minAvg, maxAvg),
+						);
 					});
 				};
 
@@ -1314,16 +1469,20 @@
 					const label = root.querySelector(".dd-trigger-label");
 					const menu = root.querySelector(".dd-menu");
 
-					const items = () => Array.from(menu.querySelectorAll(".dd-option"));
+					const items = () =>
+						Array.from(menu.querySelectorAll(".dd-option"));
 
 					const renderOptions = () => {
 						const opts = getOptions();
 						menu.innerHTML = "";
-						opts.forEach(o => {
+						opts.forEach((o) => {
 							const li = document.createElement("li");
 							li.className = `dd-option${o.selected ? " selected" : ""}`;
 							li.setAttribute("role", "option");
-							li.setAttribute("aria-selected", o.selected ? "true" : "false");
+							li.setAttribute(
+								"aria-selected",
+								o.selected ? "true" : "false",
+							);
 							li.dataset.value = o.value;
 							li.innerHTML = `<span>${escapeHtml(o.label)}</span><span class="check">✓</span>`;
 							li.addEventListener("click", () => {
@@ -1333,24 +1492,32 @@
 							});
 							menu.appendChild(li);
 						});
-						const sel = opts.find(o => o.selected);
-						label.textContent = sel ? sel.label : (opts[0] ? opts[0].label : "—");
+						const sel = opts.find((o) => o.selected);
+						label.textContent = sel
+							? sel.label
+							: opts[0]
+								? opts[0].label
+								: "—";
 					};
 
 					const focusItem = (idx) => {
 						const els = items();
-						els.forEach(it => it.classList.remove("focused"));
+						els.forEach((it) => it.classList.remove("focused"));
 						if (els[idx]) {
 							els[idx].classList.add("focused");
 							els[idx].scrollIntoView({ block: "nearest" });
 						}
 					};
 
-					const onDocClick = (e) => { if (!root.contains(e.target)) close(); };
+					const onDocClick = (e) => {
+						if (!root.contains(e.target)) close();
+					};
 
 					const onKeydown = (e) => {
 						const els = items();
-						const idx = els.findIndex(it => it.classList.contains("focused"));
+						const idx = els.findIndex((it) =>
+							it.classList.contains("focused"),
+						);
 						if (e.key === "Escape") {
 							close();
 							trigger.focus();
@@ -1371,7 +1538,9 @@
 						menu.hidden = false;
 						root.classList.add("open");
 						trigger.setAttribute("aria-expanded", "true");
-						const selIdx = items().findIndex(it => it.classList.contains("selected"));
+						const selIdx = items().findIndex((it) =>
+							it.classList.contains("selected"),
+						);
 						focusItem(selIdx >= 0 ? selIdx : 0);
 						document.addEventListener("click", onDocClick);
 						document.addEventListener("keydown", onKeydown);
@@ -1385,7 +1554,9 @@
 						document.removeEventListener("keydown", onKeydown);
 					};
 
-					trigger.addEventListener("click", () => menu.hidden ? open() : close());
+					trigger.addEventListener("click", () =>
+						menu.hidden ? open() : close(),
+					);
 					trigger.addEventListener("keydown", (e) => {
 						if (["ArrowDown", "Enter", " "].includes(e.key)) {
 							e.preventDefault();
@@ -1397,42 +1568,68 @@
 					return { refresh: renderOptions, close };
 				};
 
-				const listDropdown = initDropdown("listDD", 
-					() => Object.keys(lists).map(name => ({
-						value: name,
-						label: `${name} (${lists[name].length})`,
-						selected: name === activeList,
-					})),
-					(value) => { activeList = value; renderList(); }
+				const listDropdown = initDropdown(
+					"listDD",
+					() =>
+						Object.keys(lists).map((name) => ({
+							value: name,
+							label: `${name} (${lists[name].length})`,
+							selected: name === activeList,
+						})),
+					(value) => {
+						activeList = value;
+						renderList();
+					},
 				);
 
-				const sortDropdown = initDropdown("sortDD", 
-					() => SORT_OPTIONS.map(o => ({ ...o, selected: o.value === sortMode })),
+				const sortDropdown = initDropdown(
+					"sortDD",
+					() =>
+						SORT_OPTIONS.map((o) => ({
+							...o,
+							selected: o.value === sortMode,
+						})),
 					(value) => {
 						sortMode = value;
 						const titles = lists[activeList] || [];
-						const resolved = titles.map(t => cache[keyOf(t)]).filter(Boolean);
-						
-						const goodAvgs = resolved.filter(r => !r.error).map(r => r.avgRuntime || 0);
-						const maxAvg = goodAvgs.length ? Math.max(...goodAvgs) : 0;
-						const minAvg = goodAvgs.length ? Math.min(...goodAvgs) : 0;
-						
+						const resolved = titles
+							.map((t) => cache[keyOf(t)])
+							.filter(Boolean);
+
+						const goodAvgs = resolved
+							.filter((r) => !r.error)
+							.map((r) => r.avgRuntime || 0);
+						const maxAvg = goodAvgs.length
+							? Math.max(...goodAvgs)
+							: 0;
+						const minAvg = goodAvgs.length
+							? Math.min(...goodAvgs)
+							: 0;
+
 						const sorted = sortRecords(resolved, sortMode);
 						const grid = document.getElementById("grid");
 						grid.innerHTML = "";
-						sorted.forEach(r => grid.appendChild(r.error ? errorCard(r) : buildCard(r, minAvg, maxAvg)));
-					}
+						sorted.forEach((r) =>
+							grid.appendChild(
+								r.error
+									? errorCard(r)
+									: buildCard(r, minAvg, maxAvg),
+							),
+						);
+					},
 				);
 
 				// ---------- events ----------
-				document.getElementById("refreshBtn").addEventListener("click", function () {
-					this.classList.add("spin");
-					setTimeout(() => this.classList.remove("spin"), 700);
-					const titles = lists[activeList] || [];
-					titles.forEach(t => delete cache[keyOf(t)]);
-					saveCache();
-					renderList();
-				});
+				document
+					.getElementById("refreshBtn")
+					.addEventListener("click", function () {
+						this.classList.add("spin");
+						setTimeout(() => this.classList.remove("spin"), 700);
+						const titles = lists[activeList] || [];
+						titles.forEach((t) => delete cache[keyOf(t)]);
+						saveCache();
+						renderList();
+					});
 
 				// ---------- new list modal ----------
 				const overlay = document.getElementById("modalOverlay");
@@ -1447,98 +1644,137 @@
 					paneJson.hidden = isManual;
 					tabBtnManual.classList.toggle("active", isManual);
 					tabBtnJson.classList.toggle("active", !isManual);
-					tabBtnManual.setAttribute("aria-selected", String(isManual));
+					tabBtnManual.setAttribute(
+						"aria-selected",
+						String(isManual),
+					);
 					tabBtnJson.setAttribute("aria-selected", String(!isManual));
 				};
 
 				tabBtnManual.addEventListener("click", () => setTab("manual"));
 				tabBtnJson.addEventListener("click", () => setTab("json"));
 
-				document.getElementById("newListBtn").addEventListener("click", () => {
-					document.getElementById("newListName").value = "";
-					document.getElementById("newListTitles").value = "";
-					document.getElementById("importJson").value = "";
-					["newListName", "newListTitles", "importJson"].forEach(id => {
-						document.getElementById(id).style.borderColor = "";
+				document
+					.getElementById("newListBtn")
+					.addEventListener("click", () => {
+						document.getElementById("newListName").value = "";
+						document.getElementById("newListTitles").value = "";
+						document.getElementById("importJson").value = "";
+						["newListName", "newListTitles", "importJson"].forEach(
+							(id) => {
+								document.getElementById(id).style.borderColor =
+									"";
+							},
+						);
+						setTab("manual");
+						overlay.hidden = false;
+						document.getElementById("newListName").focus();
 					});
-					setTab("manual");
-					overlay.hidden = false;
-					document.getElementById("newListName").focus();
+
+				document
+					.getElementById("modalCancel")
+					.addEventListener("click", () => (overlay.hidden = true));
+				overlay.addEventListener("click", (e) => {
+					if (e.target === overlay) overlay.hidden = true;
+				});
+				document.addEventListener("keydown", (e) => {
+					if (e.key === "Escape" && !overlay.hidden)
+						overlay.hidden = true;
 				});
 
-				document.getElementById("modalCancel").addEventListener("click", () => overlay.hidden = true);
-				overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.hidden = true; });
-				document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !overlay.hidden) overlay.hidden = true; });
+				document
+					.getElementById("modalCreate")
+					.addEventListener("click", () => {
+						if (!paneManual.hidden) {
+							const nameEl =
+								document.getElementById("newListName");
+							const titlesEl =
+								document.getElementById("newListTitles");
+							const name = nameEl.value.trim();
+							const titles = titlesEl.value
+								.split(/[,\n]/)
+								.map((s) => s.trim())
+								.filter(Boolean);
 
-				document.getElementById("modalCreate").addEventListener("click", () => {
-					if (!paneManual.hidden) {
-						const nameEl = document.getElementById("newListName");
-						const titlesEl = document.getElementById("newListTitles");
-						const name = nameEl.value.trim();
-						const titles = titlesEl.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
-						
-						nameEl.style.borderColor = name ? "" : "var(--danger)";
-						titlesEl.style.borderColor = titles.length ? "" : "var(--danger)";
-						if (!name || !titles.length) return;
+							nameEl.style.borderColor = name
+								? ""
+								: "var(--danger)";
+							titlesEl.style.borderColor = titles.length
+								? ""
+								: "var(--danger)";
+							if (!name || !titles.length) return;
 
-						lists[name] = titles;
-						saveLists();
-						activeList = name;
-						listDropdown.refresh();
-						overlay.hidden = true;
-						renderList();
-					} else {
-						const ta = document.getElementById("importJson");
-						let parsed;
-						try { parsed = JSON.parse(ta.value.trim()); } 
-						catch { ta.style.borderColor = "var(--danger)"; return; }
-						
-						if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-							ta.style.borderColor = "var(--danger)";
-							return;
+							lists[name] = titles;
+							saveLists();
+							activeList = name;
+							listDropdown.refresh();
+							overlay.hidden = true;
+							renderList();
+						} else {
+							const ta = document.getElementById("importJson");
+							let parsed;
+							try {
+								parsed = JSON.parse(ta.value.trim());
+							} catch {
+								ta.style.borderColor = "var(--danger)";
+								return;
+							}
+
+							if (
+								!parsed ||
+								typeof parsed !== "object" ||
+								Array.isArray(parsed)
+							) {
+								ta.style.borderColor = "var(--danger)";
+								return;
+							}
+
+							let firstNew = null;
+							Object.entries(parsed).forEach(([name, titles]) => {
+								if (!Array.isArray(titles)) return;
+								const cleaned = titles
+									.map((t) => String(t).trim())
+									.filter(Boolean);
+								if (!cleaned.length) return;
+								lists[name] = cleaned;
+								if (firstNew === null) firstNew = name;
+							});
+
+							if (!firstNew) {
+								ta.style.borderColor = "var(--danger)";
+								return;
+							}
+
+							ta.style.borderColor = "";
+							saveLists();
+							activeList = firstNew;
+							listDropdown.refresh();
+							overlay.hidden = true;
+							renderList();
 						}
-						
-						let firstNew = null;
-						Object.entries(parsed).forEach(([name, titles]) => {
-							if (!Array.isArray(titles)) return;
-							const cleaned = titles.map(t => String(t).trim()).filter(Boolean);
-							if (!cleaned.length) return;
-							lists[name] = cleaned;
-							if (firstNew === null) firstNew = name;
-						});
-						
-						if (!firstNew) {
-							ta.style.borderColor = "var(--danger)";
-							return;
-						}
-
-						ta.style.borderColor = "";
-						saveLists();
-						activeList = firstNew;
-						listDropdown.refresh();
-						overlay.hidden = true;
-						renderList();
-					}
-				});
+					});
 
 				// ---------- boot ----------
 				(async () => {
 					cache = loadCache();
-					const saved = loadSavedLists();
-					if (saved) {
-						lists = saved;
+
+					// همیشه اول از فایل می‌خوانیم
+					const fromFile = await fetchListsFile();
+					if (fromFile) {
+						lists = fromFile;
+						saveLists(); // بروزرسانی لوکال استوریج با دیتای جدید فایل
 					} else {
-						const fromFile = await fetchListsFile();
-						lists = fromFile || JSON.parse(JSON.stringify(FALLBACK_LISTS));
-						saveLists();
+						// اگر فایل در دسترس نبود، از لوکال استوریج یا فال‌بک استفاده کن
+						const saved = loadSavedLists();
+						lists =
+							saved || JSON.parse(JSON.stringify(FALLBACK_LISTS));
 					}
-					
+
 					activeList = Object.keys(lists)[0] || null;
 					listDropdown.refresh();
 					sortDropdown.refresh();
 					renderList();
 				})();
-				
 			})();
 		</script>
 	</body>
