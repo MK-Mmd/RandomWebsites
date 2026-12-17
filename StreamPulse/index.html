@@ -4,6 +4,10 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="referrer" content="no-referrer" />
+		<meta
+			name="description"
+			content="StreamPulse — Modern client-side MKV, MP4, and HLS video player with SoftSub and external subtitle support."
+		/>
 		<title>StreamPulse - Modern MKV & SoftSub Player</title>
 
 		<link
@@ -33,12 +37,12 @@
 			};
 		</script>
 
-		<!-- Lucide Icons -->
-		<script src="https://unpkg.com/lucide@latest"></script>
+		<!-- Lucide Icons (Pinned) -->
+		<script src="https://cdn.jsdelivr.net/npm/lucide@1.93.0/dist/umd/lucide.min.js"></script>
 
-		<!-- HLS.js & ArtPlayer CDN -->
-		<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-		<script src="https://cdn.jsdelivr.net/npm/artplayer/dist/artplayer.js"></script>
+		<!-- HLS.js & ArtPlayer CDN (Pinned) -->
+		<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/artplayer@5.4.0/dist/artplayer.js"></script>
 
 		<style>
 			body {
@@ -91,8 +95,10 @@
 						<span>Share Link</span>
 					</button>
 					<a
-						href="https://github.com/mk-mmd/stream-pulse"
+						href="https://github.com/MK-Mmd/RandomWebsites/tree/main/StreamPulse"
 						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="StreamPulse on GitHub"
 						class="text-slate-400 hover:text-white transition p-1"
 					>
 						<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -144,7 +150,7 @@
 										id="videoUrlInput"
 										required
 										placeholder="Paste video stream link here..."
-										class="w-full bg-slate-950 border border-darkborder rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
+										class="w-full bg-slate-950 border border-darkborder rounded-xl pl-4 pr-20 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
 									/>
 									<button
 										type="button"
@@ -212,7 +218,7 @@
 						<!-- Subtitle Auto/Manual Status -->
 						<div
 							id="subStatus"
-							class="text-xs text-slate-400 items-center space-x-2 hidden pt-1 flex"
+							class="text-xs text-slate-400 items-center space-x-2 hidden pt-1"
 						>
 							<div
 								class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"
@@ -341,496 +347,760 @@
 			</p>
 		</footer>
 
+		<!-- Toast Notification -->
+		<div
+			id="toast"
+			role="status"
+			aria-live="polite"
+			class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2.5 rounded-xl border border-darkborder bg-darkcard/95 backdrop-blur-md text-xs font-medium text-slate-100 shadow-2xl transition-all duration-200"
+		></div>
+
 		<!-- App Scripts -->
 		<script>
-			lucide.createIcons();
-
-			let art = null;
-			let activeAbortController = null;
-			let pendingLocalSubtitle = null; // برای ذخیره زیرنویسی که قبل از اجرای ویدیو آپلود شده
-			const WORKER_PROXY_URL =
-				"https://streampulse.mohammadmokhtari3683.workers.dev/?url=";
-
-			// تابع کمکی برای جلوگیری از XSS
-			function escapeHTML(str) {
-				return String(str).replace(
-					/[&<>"']/g,
-					(c) =>
-						({
-							"&": "&amp;",
-							"<": "&lt;",
-							">": "&gt;",
-							'"': "&quot;",
-							"'": "&#39;",
-						})[c],
-				);
-			}
-
-			function resolvePlaybackUrl(originalUrl) {
-				const useProxy = document.getElementById("useProxy").checked;
-				if (!useProxy) return originalUrl;
-				if (
-					originalUrl.startsWith(
-						"https://streampulse.mohammadmokhtari3683.workers.dev/",
-					)
-				) {
-					return originalUrl;
-				}
-				return WORKER_PROXY_URL + encodeURIComponent(originalUrl);
-			}
-
-			// --- MKV SoftSub Demuxer (EBML Text Track Parser) ---
-			async function extractMKVSubtitles(streamUrl) {
-				const subStatus = document.getElementById("subStatus");
-				const subStatusText = document.getElementById("subStatusText");
-				const subStatusDot = document.getElementById("subStatusDot");
-
-				subStatus.classList.remove("hidden");
-				subStatusDot.className =
-					"w-2 h-2 rounded-full bg-yellow-400 animate-pulse";
-				subStatusText.innerText =
-					"Scanning MKV stream for embedded SoftSub...";
-
-				if (activeAbortController) activeAbortController.abort();
-				activeAbortController = new AbortController();
-
-				try {
-					const response = await fetch(streamUrl, {
-						headers: { Range: "bytes=0-31457280" }, // دریافت ۳۰ مگابایت اول
-						signal: activeAbortController.signal,
-					});
-
-					if (!response.ok && response.status !== 206) {
-						throw new Error("Unable to read MKV stream buffer");
-					}
-
-					const buffer = await response.arrayBuffer();
-					const bytes = new Uint8Array(buffer);
-					const cues = [];
-					const decoder = new TextDecoder("utf-8");
-
-					let i = 0;
-					function readVINT(offset) {
-						const b = bytes[offset];
-						let mask = 0x80;
-						let len = 1;
-						while ((b & mask) === 0 && len <= 8) {
-							mask >>= 1;
-							len++;
-						}
-						let val = b & (mask - 1);
-						for (let k = 1; k < len; k++) {
-							val = val * 256 + bytes[offset + k];
-						}
-						return { val, len };
-					}
-
-					let currentClusterTime = 0;
-					while (i < bytes.length - 10) {
-						if (
-							bytes[i] === 0x1f &&
-							bytes[i + 1] === 0x43 &&
-							bytes[i + 2] === 0xb6 &&
-							bytes[i + 3] === 0x75
-						) {
-							i += 4;
-							const v = readVINT(i);
-							i += v.len;
-						} else if (bytes[i] === 0xe7) {
-							i++;
-							const v = readVINT(i);
-							i += v.len;
-							let tc = 0;
-							for (let k = 0; k < v.val; k++)
-								tc = (tc << 8) | bytes[i + k];
-							currentClusterTime = tc;
-							i += v.val;
-						} else if (bytes[i] === 0xa3 || bytes[i] === 0xa1) {
-							i++;
-							const lenVint = readVINT(i);
-							i += lenVint.len;
-							const blockLen = lenVint.val;
-							const blockStart = i;
-
-							if (blockStart + blockLen <= bytes.length) {
-								const trackVint = readVINT(i);
-								i += trackVint.len;
-								const relTime = (bytes[i] << 8) | bytes[i + 1];
-								const signedRelTime =
-									relTime & 0x8000
-										? relTime - 0x10000
-										: relTime;
-								i += 3;
-
-								const payloadLen = blockLen - (i - blockStart);
-								if (payloadLen > 0 && payloadLen < 1000) {
-									const textChunk = decoder
-										.decode(
-											bytes.subarray(i, i + payloadLen),
-										)
-										.trim();
-									if (
-										textChunk &&
-										!textChunk.includes("\0") &&
-										textChunk.length > 1
-									) {
-										const cleanText = textChunk
-											.replace(/\{[^}]+\}/g, "")
-											.trim();
-										if (
-											cleanText &&
-											/[a-zA-Z0-9\u0600-\u06FF]/.test(
-												cleanText,
-											)
-										) {
-											const startTime = Math.max(
-												0,
-												(currentClusterTime +
-													signedRelTime) /
-													1000,
-											);
-											cues.push({
-												start: startTime,
-												end: startTime + 3.5,
-												text: cleanText,
-											});
-										}
-									}
-								}
-							}
-							i = blockStart + blockLen;
-						} else {
-							i++;
-						}
-					}
-
-					if (cues.length > 0) {
-						let vtt = "WEBVTT\n\n";
-						cues.sort((a, b) => a.start - b.start);
-
-						cues.forEach((cue, index) => {
-							const fmt = (s) =>
-								new Date(s * 1000).toISOString().substr(11, 12);
-							vtt += `${index + 1}\n${fmt(cue.start)} --> ${fmt(cue.end)}\n${cue.text}\n\n`;
-						});
-
-						const vttBlob = new Blob([vtt], { type: "text/vtt" });
-						const vttUrl = URL.createObjectURL(vttBlob);
-
-						if (art) {
-							art.subtitle.switch(vttUrl, {
-								name: "Embedded SoftSub",
-							});
-							art.notice.show = `Loaded ${cues.length} SoftSub lines automatically!`;
-						}
-
-						subStatusDot.className =
-							"w-2 h-2 rounded-full bg-green-500";
-						subStatusText.innerText = `Embedded SoftSub Active (${cues.length} lines parsed).`;
-					} else {
-						subStatusDot.className =
-							"w-2 h-2 rounded-full bg-slate-500";
-						subStatusText.innerText =
-							"No embedded softsub tracks found in buffer.";
-					}
-				} catch (err) {
-					if (err.name !== "AbortError") {
-						subStatusDot.className =
-							"w-2 h-2 rounded-full bg-slate-500";
-						subStatusText.innerText = "Stream active.";
-					}
-				}
-			}
-
-			// --- Main Player Initializer ---
-			function loadPlayer(rawVideoUrl, externalSubUrl = "") {
-				const idleContainer = document.getElementById("idleState");
-				const playerContainer = document.getElementById("artplayer");
-				const shareBtn = document.getElementById("btnShare");
-				const subStatus = document.getElementById("subStatus");
-				const subStatusText = document.getElementById("subStatusText");
-				const subStatusDot = document.getElementById("subStatusDot");
-
-				idleContainer.classList.add("hidden");
-				playerContainer.classList.remove("hidden");
-				shareBtn.classList.remove("hidden");
-				shareBtn.classList.add("flex");
-
-				if (art) art.destroy(false);
-
-				const streamUrl = resolvePlaybackUrl(rawVideoUrl);
-				const isHLS = rawVideoUrl.includes(".m3u8");
-
-				art = new Artplayer({
-					container: "#artplayer",
-					url: streamUrl,
-					type: isHLS ? "m3u8" : "auto",
-					autoplay: true,
-					autoMini: true,
-					playbackRate: true,
-					aspectRatio: true,
-					screenshot: true,
-					setting: true,
-					pip: true,
-					fullscreen: true,
-					fullscreenWeb: true,
-					theme: "#6366f1",
-					customType: {
-						m3u8: function (video, url, art) {
-							if (Hls.isSupported()) {
-								if (art.hls) art.hls.destroy();
-								const hls = new Hls();
-								hls.loadSource(url);
-								hls.attachMedia(video);
-								art.hls = hls;
-								art.on("destroy", () => hls.destroy());
-							} else if (
-								video.canPlayType(
-									"application/vnd.apple.mpegurl",
-								)
-							) {
-								video.src = url;
-							}
-						},
-					},
-					subtitle: {
-						url: externalSubUrl
-							? resolvePlaybackUrl(externalSubUrl)
-							: "",
-						type: "vtt",
-						style: {
-							color: "#FFE600",
-							fontSize: "24px",
-							textShadow:
-								"0 2px 4px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,1)",
-						},
-						encoding: "utf-8",
-					},
-					subtitleOffset: true,
-				});
-
-				art.on("ready", () => {
-					lucide.createIcons();
-
-					// اعمال زیرنویسی که قبل از لود ویدیو آپلود شده بود
-					if (pendingLocalSubtitle) {
-						applyLocalSubtitleFile(pendingLocalSubtitle);
-						pendingLocalSubtitle = null;
-					} else if (externalSubUrl) {
-						subStatus.classList.remove("hidden");
-						subStatusDot.className =
-							"w-2 h-2 rounded-full bg-green-500";
-						subStatusText.innerText =
-							"External Subtitle Loaded via URL.";
-					} else {
-						// اگر زیرنویس آفلاین یا اکسترنال نداشتیم، دنبال SoftSub بگرد
-						extractMKVSubtitles(streamUrl);
-					}
-				});
-
-				art.on("error", (err) => {
-					console.warn("Playback error:", err);
-					art.notice.show =
-						"Stream playback failed. Check connection or worker status.";
-				});
-			}
-
-			// --- Subtitle File Loader Helper ---
-			function applyLocalSubtitleFile(file) {
-				if (!file) return;
-
-				const subStatus = document.getElementById("subStatus");
-				const subStatusText = document.getElementById("subStatusText");
-				const subStatusDot = document.getElementById("subStatusDot");
-
-				if (!art) {
-					// اگر پلیر هنوز باز نشده، فایل را برای بعد نگه دار
-					pendingLocalSubtitle = file;
-					subStatus.classList.remove("hidden");
-					subStatusDot.className =
-						"w-2 h-2 rounded-full bg-brand-500";
-					subStatusText.innerText = `Subtitle Ready: ${file.name} (Waiting for video)`;
-					return;
-				}
-
-				const objectUrl = URL.createObjectURL(file);
-				art.subtitle.switch(objectUrl, { name: file.name });
-				art.notice.show = `Subtitle Loaded: ${file.name}`;
-
-				subStatus.classList.remove("hidden");
-				subStatusDot.className = "w-2 h-2 rounded-full bg-green-500";
-				subStatusText.innerText = `External Subtitle Loaded: ${file.name}`;
-			}
-
-			// --- Drag & Drop Subtitle Handling ---
-			const dropZone = document.getElementById("playerViewport");
-			["dragenter", "dragover"].forEach((name) => {
-				dropZone.addEventListener(name, (e) => {
-					e.preventDefault();
-					dropZone.classList.add("drag-over");
-				});
-			});
-			["dragleave", "drop"].forEach((name) => {
-				dropZone.addEventListener(name, (e) => {
-					e.preventDefault();
-					dropZone.classList.remove("drag-over");
-				});
-			});
-			dropZone.addEventListener("drop", (e) => {
-				const files = e.dataTransfer.files;
-				if (files && files.length > 0) {
-					applyLocalSubtitleFile(files[0]);
-				}
-			});
-
-			// --- URL Query Params Handling ---
-			function checkUrlParams() {
-				const params = new URLSearchParams(window.location.search);
-				const source = params.get("source");
-				const sub = params.get("sub") || "";
-
-				if (source) {
-					document.getElementById("videoUrlInput").value = source;
-					if (sub) document.getElementById("subUrlInput").value = sub;
-					loadPlayer(source, sub);
-					saveToHistory(source);
-				}
-			}
-
-			// --- History Management ---
-			function saveToHistory(url) {
-				try {
-					let history = JSON.parse(
-						localStorage.getItem("stream_history") || "[]",
-					);
-					history = history.filter((item) => item !== url);
-					history.unshift(url);
-					if (history.length > 5) history.pop();
-					localStorage.setItem(
-						"stream_history",
-						JSON.stringify(history),
-					);
-					renderHistory();
-				} catch (e) {}
-			}
-
-			function renderHistory() {
-				const list = document.getElementById("historyList");
-				const history = JSON.parse(
-					localStorage.getItem("stream_history") || "[]",
-				);
-
-				if (history.length === 0) {
-					list.innerHTML =
-						'<li class="text-slate-600 italic">No previous streams.</li>';
-					return;
-				}
-
-				// رفع مشکل امنیتی XSS و حذف onClick درون‌خطی
-				list.innerHTML = history
-					.map((item) => {
-						const escapedUrl = escapeHTML(item);
-						return `
-						<li data-url="${escapedUrl}" class="history-item truncate bg-slate-950 p-2.5 rounded-xl border border-darkborder/60 hover:border-brand-500/50 cursor-pointer flex items-center justify-between transition">
-							<span class="truncate flex-1 text-slate-300 hover:text-white">${escapedUrl}</span>
-							<i data-lucide="play" class="w-3.5 h-3.5 text-brand-500 ml-2 flex-shrink-0"></i>
-						</li>
-					`;
-					})
-					.join("");
+			(() => {
+				"use strict";
 
 				lucide.createIcons();
-			}
 
-			window.loadFromHistory = function (url) {
-				document.getElementById("videoUrlInput").value = url;
-				loadPlayer(url);
-				saveToHistory(url);
-			};
+				let art = null;
+				let activeAbortController = null;
+				let pendingLocalSubtitle = null;
+				let activeSubBlobUrl = null;
+				let toastTimer = null;
 
-			// استفاده از Event Delegation برای آیتم‌های تاریخچه
-			document
-				.getElementById("historyList")
-				.addEventListener("click", (e) => {
-					const li = e.target.closest(".history-item");
-					if (li && li.dataset.url) {
-						window.loadFromHistory(li.dataset.url);
+				const HISTORY_KEY = "stream_history";
+				const PROXY_PREF_KEY = "streampulse_use_proxy";
+				const WORKER_PROXY_URL =
+					"https://streampulse.mohammadmokhtari3683.workers.dev/?url=";
+
+				const useProxyCheckbox = document.getElementById("useProxy");
+
+				function showToast(message, isError = false) {
+					const toast = document.getElementById("toast");
+					toast.textContent = message;
+					toast.classList.toggle("border-red-500/50", isError);
+					toast.classList.toggle("text-red-300", isError);
+					toast.classList.toggle("border-darkborder", !isError);
+					toast.classList.toggle("text-slate-100", !isError);
+					toast.classList.remove("opacity-0", "translate-y-4");
+					toast.classList.add("opacity-100", "translate-y-0");
+					clearTimeout(toastTimer);
+					toastTimer = setTimeout(() => {
+						toast.classList.add("opacity-0", "translate-y-4");
+						toast.classList.remove("opacity-100", "translate-y-0");
+					}, 2600);
+				}
+
+				function setSubStatus(dotColorClass, text) {
+					const subStatus = document.getElementById("subStatus");
+					const subStatusText =
+						document.getElementById("subStatusText");
+					const subStatusDot =
+						document.getElementById("subStatusDot");
+
+					subStatus.classList.remove("hidden");
+					subStatus.classList.add("flex");
+					subStatusDot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
+					subStatusText.textContent = text;
+				}
+
+				function revokeActiveSubBlob() {
+					if (activeSubBlobUrl) {
+						URL.revokeObjectURL(activeSubBlobUrl);
+						activeSubBlobUrl = null;
 					}
-				});
+				}
 
-			document
-				.getElementById("btnClearHistory")
-				.addEventListener("click", () => {
-					localStorage.removeItem("stream_history");
-					renderHistory();
-				});
+				function escapeHTML(str) {
+					return String(str).replace(
+						/[&<>"']/g,
+						(c) =>
+							({
+								"&": "&amp;",
+								"<": "&lt;",
+								">": "&gt;",
+								'"': "&quot;",
+								"'": "&#39;",
+							})[c],
+					);
+				}
 
-			// --- Event Listeners ---
-			document
-				.getElementById("streamForm")
-				.addEventListener("submit", (e) => {
-					e.preventDefault();
-					const videoUrl = document
-						.getElementById("videoUrlInput")
-						.value.trim();
-					const subUrl = document
-						.getElementById("subUrlInput")
-						.value.trim();
+				function detectSubtitleType(nameOrUrl) {
+					if (!nameOrUrl) return "vtt";
+					const clean = String(nameOrUrl)
+						.split(/[?#]/)[0]
+						.toLowerCase();
+					if (clean.endsWith(".srt")) return "srt";
+					if (clean.endsWith(".ass") || clean.endsWith(".ssa"))
+						return "ass";
+					return "vtt";
+				}
 
-					if (videoUrl) {
-						loadPlayer(videoUrl, subUrl);
-						saveToHistory(videoUrl);
-					}
-				});
+				function isLikelyMkvUrl(url) {
+					if (!url) return false;
+					const clean = String(url).split(/[?#]/)[0].toLowerCase();
+					return clean.endsWith(".mkv");
+				}
 
-			document
-				.getElementById("subFileInput")
-				.addEventListener("change", function (e) {
-					if (e.target.files && e.target.files[0]) {
-						applyLocalSubtitleFile(e.target.files[0]);
-					}
-				});
+				function isHlsUrl(url) {
+					if (!url) return false;
+					const clean = String(url).split(/[?#]/)[0].toLowerCase();
+					return clean.endsWith(".m3u8");
+				}
 
-			document
-				.getElementById("btnPasteUrl")
-				.addEventListener("click", async () => {
+				function formatVttTime(seconds) {
+					const clamped = Math.max(0, Number(seconds) || 0);
+					const totalMs = Math.round(clamped * 1000);
+					const hrs = Math.floor(totalMs / 3600000);
+					const mins = Math.floor((totalMs % 3600000) / 60000);
+					const secs = Math.floor((totalMs % 60000) / 1000);
+					const ms = totalMs % 1000;
+					return (
+						String(hrs).padStart(2, "0") +
+						":" +
+						String(mins).padStart(2, "0") +
+						":" +
+						String(secs).padStart(2, "0") +
+						"." +
+						String(ms).padStart(3, "0")
+					);
+				}
+
+				function getUrlDisplayLabel(rawUrl) {
 					try {
-						const text = await navigator.clipboard.readText();
-						if (text)
-							document.getElementById("videoUrlInput").value =
-								text;
-					} catch (err) {
-						alert("Paste manually into the box.");
+						const parsed = new URL(rawUrl);
+						const parts = parsed.pathname
+							.split("/")
+							.filter(Boolean);
+						const last = parts.length
+							? decodeURIComponent(parts[parts.length - 1])
+							: parsed.hostname;
+						return last.length > 3 ? last : rawUrl;
+					} catch {
+						return rawUrl;
 					}
-				});
+				}
 
-			document
-				.getElementById("btnShare")
-				.addEventListener("click", () => {
-					const videoUrl = document
-						.getElementById("videoUrlInput")
-						.value.trim();
-					const subUrl = document
-						.getElementById("subUrlInput")
-						.value.trim();
-					const shareUrl = new URL(
-						window.location.origin + window.location.pathname,
+				function resolvePlaybackUrl(originalUrl) {
+					if (!useProxyCheckbox.checked) return originalUrl;
+					if (
+						originalUrl.startsWith(
+							"https://streampulse.mohammadmokhtari3683.workers.dev/",
+						)
+					) {
+						return originalUrl;
+					}
+					return WORKER_PROXY_URL + encodeURIComponent(originalUrl);
+				}
+
+				// --- MKV SoftSub Demuxer (EBML Text Track Parser) ---
+				async function extractMKVSubtitles(streamUrl) {
+					setSubStatus(
+						"bg-yellow-400 animate-pulse",
+						"Scanning initial 30MB of MKV for embedded SoftSub...",
 					);
 
-					if (videoUrl) shareUrl.searchParams.set("source", videoUrl);
-					if (subUrl) shareUrl.searchParams.set("sub", subUrl);
+					if (activeAbortController) activeAbortController.abort();
+					activeAbortController = new AbortController();
 
-					navigator.clipboard
-						.writeText(shareUrl.toString())
-						.then(() => {
-							alert("Stream link copied to clipboard!");
+					try {
+						const response = await fetch(streamUrl, {
+							headers: { Range: "bytes=0-31457280" },
+							signal: activeAbortController.signal,
 						});
+
+						if (!response.ok && response.status !== 206) {
+							throw new Error("Unable to read MKV stream buffer");
+						}
+
+						const buffer = await response.arrayBuffer();
+						const bytes = new Uint8Array(buffer);
+						const cues = [];
+						const decoder = new TextDecoder("utf-8");
+
+						let i = 0;
+						function readVINT(offset) {
+							if (offset >= bytes.length) {
+								return { val: 0, len: 1 };
+							}
+							const b = bytes[offset];
+							if (b === 0) {
+								return { val: 0, len: 1 };
+							}
+							let mask = 0x80;
+							let len = 1;
+							while ((b & mask) === 0 && len < 8) {
+								mask >>= 1;
+								len++;
+							}
+							if (offset + len > bytes.length) {
+								return { val: 0, len: bytes.length - offset };
+							}
+							let val = b & (mask - 1);
+							for (let k = 1; k < len; k++) {
+								val = val * 256 + bytes[offset + k];
+							}
+							return { val, len };
+						}
+
+						let currentClusterTime = 0;
+						while (i < bytes.length - 10) {
+							if (
+								bytes[i] === 0x1f &&
+								bytes[i + 1] === 0x43 &&
+								bytes[i + 2] === 0xb6 &&
+								bytes[i + 3] === 0x75
+							) {
+								i += 4;
+								const v = readVINT(i);
+								i += v.len;
+							} else if (bytes[i] === 0xe7) {
+								i++;
+								const v = readVINT(i);
+								i += v.len;
+								if (v.val > 0 && v.val <= 8 && i + v.val <= bytes.length) {
+									let tc = 0;
+									for (let k = 0; k < v.val; k++) {
+										tc = tc * 256 + bytes[i + k];
+									}
+									currentClusterTime = tc;
+									i += v.val;
+								}
+							} else if (bytes[i] === 0xa3 || bytes[i] === 0xa1) {
+								i++;
+								const lenVint = readVINT(i);
+								i += lenVint.len;
+								const blockLen = lenVint.val;
+								const blockStart = i;
+
+								if (
+									blockLen > 4 &&
+									blockStart + blockLen <= bytes.length
+								) {
+									const trackVint = readVINT(i);
+									i += trackVint.len;
+									if (i + 3 <= blockStart + blockLen) {
+										const relTime =
+											(bytes[i] << 8) | bytes[i + 1];
+										const signedRelTime =
+											relTime & 0x8000
+												? relTime - 0x10000
+												: relTime;
+										i += 3;
+
+										const payloadLen =
+											blockLen - (i - blockStart);
+										if (
+											payloadLen > 0 &&
+											payloadLen < 1000
+										) {
+											const textChunk = decoder
+												.decode(
+													bytes.subarray(
+														i,
+														i + payloadLen,
+													),
+												)
+												.trim();
+											if (
+												textChunk &&
+												!textChunk.includes("\0") &&
+												textChunk.length > 1
+											) {
+												const cleanText = textChunk
+													.replace(/\{[^}]+\}/g, "")
+													.trim();
+												if (
+													cleanText &&
+													/[a-zA-Z0-9\u0600-\u06FF]/.test(
+														cleanText,
+													)
+												) {
+													const startTime = Math.max(
+														0,
+														(currentClusterTime +
+															signedRelTime) /
+															1000,
+													);
+													cues.push({
+														start: startTime,
+														end: startTime + 3.5,
+														text: cleanText,
+													});
+												}
+											}
+										}
+									}
+									i = blockStart + blockLen;
+								}
+							} else {
+								i++;
+							}
+						}
+
+						if (cues.length > 0) {
+							let vtt = "WEBVTT\n\n";
+							cues.sort((a, b) => a.start - b.start);
+
+							cues.forEach((cue, index) => {
+								vtt += `${index + 1}\n${formatVttTime(cue.start)} --> ${formatVttTime(cue.end)}\n${cue.text}\n\n`;
+							});
+
+							revokeActiveSubBlob();
+							const vttBlob = new Blob([vtt], {
+								type: "text/vtt",
+							});
+							activeSubBlobUrl = URL.createObjectURL(vttBlob);
+
+							if (art) {
+								art.subtitle.switch(activeSubBlobUrl, {
+									name: "Embedded SoftSub",
+									type: "vtt",
+								});
+								art.notice.show = `Loaded ${cues.length} SoftSub lines from initial buffer`;
+							}
+
+							setSubStatus(
+								"bg-green-500",
+								`Embedded SoftSub Active (${cues.length} lines from initial 30MB buffer).`,
+							);
+						} else {
+							setSubStatus(
+								"bg-slate-500",
+								"No embedded softsub tracks found in initial 30MB buffer.",
+							);
+						}
+					} catch (err) {
+						if (err.name !== "AbortError") {
+							setSubStatus("bg-slate-500", "Stream active.");
+						}
+					}
+				}
+
+				// --- Main Player Initializer ---
+				function loadPlayer(rawVideoUrl, externalSubUrl = "") {
+					const idleContainer = document.getElementById("idleState");
+					const playerContainer =
+						document.getElementById("artplayer");
+					const shareBtn = document.getElementById("btnShare");
+
+					idleContainer.classList.add("hidden");
+					playerContainer.classList.remove("hidden");
+					shareBtn.classList.remove("hidden");
+					shareBtn.classList.add("flex");
+
+					if (activeAbortController) {
+						activeAbortController.abort();
+						activeAbortController = null;
+					}
+					if (art) {
+						art.destroy(false);
+						art = null;
+					}
+					revokeActiveSubBlob();
+
+					const streamUrl = resolvePlaybackUrl(rawVideoUrl);
+					const hlsStream = isHlsUrl(rawVideoUrl);
+					const subType = detectSubtitleType(externalSubUrl);
+
+					art = new Artplayer({
+						container: "#artplayer",
+						url: streamUrl,
+						type: hlsStream ? "m3u8" : "auto",
+						autoplay: true,
+						autoMini: true,
+						playbackRate: true,
+						aspectRatio: true,
+						screenshot: true,
+						setting: true,
+						pip: true,
+						fullscreen: true,
+						fullscreenWeb: true,
+						theme: "#6366f1",
+						customType: {
+							m3u8: function (video, url, instance) {
+								if (Hls.isSupported()) {
+									if (instance.hls) instance.hls.destroy();
+									const hls = new Hls();
+									hls.loadSource(url);
+									hls.attachMedia(video);
+									instance.hls = hls;
+									instance.on("destroy", () => hls.destroy());
+								} else if (
+									video.canPlayType(
+										"application/vnd.apple.mpegurl",
+									)
+								) {
+									video.src = url;
+								}
+							},
+						},
+						subtitle: {
+							url: externalSubUrl
+								? resolvePlaybackUrl(externalSubUrl)
+								: "",
+							type: subType,
+							style: {
+								color: "#FFE600",
+								fontSize: "24px",
+								textShadow:
+									"0 2px 4px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,1)",
+							},
+							encoding: "utf-8",
+						},
+						subtitleOffset: true,
+					});
+
+					art.on("destroy", () => {
+						revokeActiveSubBlob();
+					});
+
+					art.on("ready", () => {
+						lucide.createIcons();
+
+						if (pendingLocalSubtitle) {
+							applyLocalSubtitleFile(pendingLocalSubtitle);
+							pendingLocalSubtitle = null;
+						} else if (externalSubUrl) {
+							setSubStatus(
+								"bg-green-500",
+								`External Subtitle Loaded (${subType.toUpperCase()}) via URL.`,
+							);
+						} else if (isLikelyMkvUrl(rawVideoUrl)) {
+							extractMKVSubtitles(streamUrl);
+						} else {
+							setSubStatus(
+								"bg-slate-500",
+								"Stream active (upload or drop an external subtitle if needed).",
+							);
+						}
+					});
+
+					art.on("error", (err) => {
+						console.warn("Playback error:", err);
+						art.notice.show =
+							"Stream playback failed. Check connection or proxy status.";
+					});
+				}
+
+				// --- Subtitle File Loader Helper ---
+				function applyLocalSubtitleFile(file) {
+					if (!file) return;
+
+					if (activeAbortController) {
+						activeAbortController.abort();
+						activeAbortController = null;
+					}
+
+					if (!art) {
+						pendingLocalSubtitle = file;
+						setSubStatus(
+							"bg-brand-500",
+							`Subtitle Ready: ${file.name} (Waiting for video)`,
+						);
+						return;
+					}
+
+					revokeActiveSubBlob();
+					const subType = detectSubtitleType(file.name);
+					activeSubBlobUrl = URL.createObjectURL(file);
+					art.subtitle.switch(activeSubBlobUrl, {
+						name: file.name,
+						type: subType,
+					});
+					art.notice.show = `Subtitle Loaded: ${file.name}`;
+					setSubStatus(
+						"bg-green-500",
+						`External Subtitle Loaded (${subType.toUpperCase()}): ${file.name}`,
+					);
+				}
+
+				// --- Drag & Drop Subtitle Handling ---
+				const dropZone = document.getElementById("playerViewport");
+				["dragenter", "dragover"].forEach((name) => {
+					dropZone.addEventListener(name, (e) => {
+						e.preventDefault();
+						dropZone.classList.add("drag-over");
+					});
+				});
+				["dragleave", "drop"].forEach((name) => {
+					dropZone.addEventListener(name, (e) => {
+						e.preventDefault();
+						dropZone.classList.remove("drag-over");
+					});
+				});
+				dropZone.addEventListener("drop", (e) => {
+					const files = e.dataTransfer.files;
+					if (files && files.length > 0) {
+						applyLocalSubtitleFile(files[0]);
+					}
 				});
 
-			window.addEventListener("DOMContentLoaded", () => {
-				checkUrlParams();
-				renderHistory();
-			});
+				// --- Proxy Preference ---
+				function initProxyPreference() {
+					try {
+						const saved = localStorage.getItem(PROXY_PREF_KEY);
+						if (saved !== null) {
+							useProxyCheckbox.checked = saved === "1";
+						}
+					} catch {}
+				}
+
+				useProxyCheckbox.addEventListener("change", () => {
+					try {
+						localStorage.setItem(
+							PROXY_PREF_KEY,
+							useProxyCheckbox.checked ? "1" : "0",
+						);
+					} catch {}
+				});
+
+				// --- URL Query Params Handling ---
+				function checkUrlParams() {
+					const params = new URLSearchParams(window.location.search);
+					const source = params.get("source");
+					const sub = params.get("sub") || "";
+					const proxyParam = params.get("proxy");
+
+					if (proxyParam === "0" || proxyParam === "1") {
+						useProxyCheckbox.checked = proxyParam === "1";
+					}
+
+					if (source) {
+						document.getElementById("videoUrlInput").value = source;
+						if (sub)
+							document.getElementById("subUrlInput").value = sub;
+						loadPlayer(source, sub);
+						saveToHistory(source);
+					}
+				}
+
+				// --- History Management ---
+				function loadHistory() {
+					try {
+						const parsed = JSON.parse(
+							localStorage.getItem(HISTORY_KEY) || "[]",
+						);
+						return Array.isArray(parsed)
+							? parsed.filter((x) => typeof x === "string")
+							: [];
+					} catch {
+						return [];
+					}
+				}
+
+				function saveHistoryList(history) {
+					try {
+						localStorage.setItem(
+							HISTORY_KEY,
+							JSON.stringify(history),
+						);
+					} catch {}
+				}
+
+				function saveToHistory(url) {
+					let history = loadHistory().filter((item) => item !== url);
+					history.unshift(url);
+					if (history.length > 8) history.length = 8;
+					saveHistoryList(history);
+					renderHistory();
+				}
+
+				function removeFromHistory(url) {
+					const history = loadHistory().filter(
+						(item) => item !== url,
+					);
+					saveHistoryList(history);
+					renderHistory();
+				}
+
+				function renderHistory() {
+					const list = document.getElementById("historyList");
+					const history = loadHistory();
+
+					if (history.length === 0) {
+						list.innerHTML =
+							'<li class="text-slate-600 italic">No previous streams.</li>';
+						return;
+					}
+
+					list.innerHTML = history
+						.map((item) => {
+							const escapedUrl = escapeHTML(item);
+							const escapedLabel = escapeHTML(
+								getUrlDisplayLabel(item),
+							);
+							return `
+						<li data-url="${escapedUrl}" title="${escapedUrl}" class="history-item bg-slate-950 p-2.5 rounded-xl border border-darkborder/60 hover:border-brand-500/50 cursor-pointer flex items-center justify-between gap-2 transition">
+							<span class="truncate flex-1 text-slate-300 hover:text-white">${escapedLabel}</span>
+							<div class="flex items-center space-x-1.5 flex-shrink-0">
+								<i data-lucide="play" class="w-3.5 h-3.5 text-brand-500"></i>
+								<button type="button" data-remove="${escapedUrl}" aria-label="Remove from history" class="history-remove p-1 rounded text-slate-500 hover:text-red-400 hover:bg-slate-800/80 transition">
+									<i data-lucide="x" class="w-3 h-3"></i>
+								</button>
+							</div>
+						</li>
+					`;
+						})
+						.join("");
+
+					lucide.createIcons();
+				}
+
+				function playFromHistory(url) {
+					document.getElementById("videoUrlInput").value = url;
+					loadPlayer(url);
+					saveToHistory(url);
+				}
+
+				document
+					.getElementById("historyList")
+					.addEventListener("click", (e) => {
+						const removeBtn = e.target.closest(".history-remove");
+						if (removeBtn && removeBtn.dataset.remove) {
+							e.stopPropagation();
+							removeFromHistory(removeBtn.dataset.remove);
+							return;
+						}
+						const li = e.target.closest(".history-item");
+						if (li && li.dataset.url) {
+							playFromHistory(li.dataset.url);
+						}
+					});
+
+				document
+					.getElementById("btnClearHistory")
+					.addEventListener("click", () => {
+						localStorage.removeItem(HISTORY_KEY);
+						renderHistory();
+						showToast("History cleared");
+					});
+
+				// --- Keyboard Shortcuts ---
+				document.addEventListener("keydown", (e) => {
+					if (!art) return;
+					const tag = document.activeElement?.tagName;
+					if (
+						tag === "INPUT" ||
+						tag === "TEXTAREA" ||
+						document.activeElement?.isContentEditable
+					) {
+						return;
+					}
+
+					const key = e.key.toLowerCase();
+					if (key === "f") {
+						e.preventDefault();
+						art.fullscreen = !art.fullscreen;
+					} else if (key === "m") {
+						e.preventDefault();
+						art.muted = !art.muted;
+						art.notice.show = art.muted ? "Muted" : "Unmuted";
+					} else if (e.code === "Space") {
+						if (!e.target.closest("#artplayer")) {
+							e.preventDefault();
+							art.toggle();
+						}
+					} else if (e.key === "ArrowRight") {
+						if (!e.target.closest("#artplayer")) {
+							e.preventDefault();
+							art.forward = 5;
+						}
+					} else if (e.key === "ArrowLeft") {
+						if (!e.target.closest("#artplayer")) {
+							e.preventDefault();
+							art.backward = 5;
+						}
+					}
+				});
+
+				// --- Event Listeners ---
+				document
+					.getElementById("streamForm")
+					.addEventListener("submit", (e) => {
+						e.preventDefault();
+						const videoUrl = document
+							.getElementById("videoUrlInput")
+							.value.trim();
+						const subUrl = document
+							.getElementById("subUrlInput")
+							.value.trim();
+
+						if (videoUrl) {
+							loadPlayer(videoUrl, subUrl);
+							saveToHistory(videoUrl);
+						}
+					});
+
+				document
+					.getElementById("subFileInput")
+					.addEventListener("change", function (e) {
+						if (e.target.files && e.target.files[0]) {
+							applyLocalSubtitleFile(e.target.files[0]);
+						}
+					});
+
+				document
+					.getElementById("btnPasteUrl")
+					.addEventListener("click", async () => {
+						try {
+							const text = await navigator.clipboard.readText();
+							if (text) {
+								document.getElementById("videoUrlInput").value =
+									text.trim();
+								showToast("Link pasted from clipboard");
+							} else {
+								showToast("Clipboard is empty", true);
+							}
+						} catch {
+							showToast(
+								"Clipboard blocked — paste manually with Ctrl+V",
+								true,
+							);
+						}
+					});
+
+				document
+					.getElementById("btnShare")
+					.addEventListener("click", async () => {
+						const videoUrl = document
+							.getElementById("videoUrlInput")
+							.value.trim();
+						const subUrl = document
+							.getElementById("subUrlInput")
+							.value.trim();
+						const shareUrl = new URL(
+							window.location.origin + window.location.pathname,
+						);
+
+						if (videoUrl)
+							shareUrl.searchParams.set("source", videoUrl);
+						if (subUrl) shareUrl.searchParams.set("sub", subUrl);
+						shareUrl.searchParams.set(
+							"proxy",
+							useProxyCheckbox.checked ? "1" : "0",
+						);
+
+						try {
+							await navigator.clipboard.writeText(
+								shareUrl.toString(),
+							);
+							showToast("Shareable stream link copied!");
+						} catch {
+							showToast(
+								"Could not copy automatically — check permissions",
+								true,
+							);
+						}
+					});
+
+				window.addEventListener("DOMContentLoaded", () => {
+					initProxyPreference();
+					checkUrlParams();
+					renderHistory();
+				});
+			})();
 		</script>
 	</body>
 </html>
+

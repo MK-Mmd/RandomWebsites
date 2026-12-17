@@ -3,6 +3,10 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta
+			name="description"
+			content="Series Hub — Runtime analytics and watchlist manager powered by TVmaze."
+		/>
 		<title>Series Hub — Runtime Analytics</title>
 		<link
 			rel="icon"
@@ -218,6 +222,27 @@
 			.solid-btn:hover {
 				filter: brightness(1.08);
 			}
+			.danger-btn {
+				font-family: var(--font-body);
+				font-size: 0.86rem;
+				font-weight: 500;
+				border-radius: var(--radius-sm);
+				border: 1px solid rgba(248, 113, 113, 0.35);
+				padding: 9px 14px;
+				color: var(--danger);
+				background: rgba(248, 113, 113, 0.08);
+				transition:
+					background 0.15s,
+					border-color 0.15s;
+			}
+			.danger-btn:hover {
+				background: rgba(248, 113, 113, 0.18);
+				border-color: rgba(248, 113, 113, 0.55);
+			}
+			.danger-btn:disabled {
+				opacity: 0.4;
+				cursor: not-allowed;
+			}
 
 			/* ===== CUSTOM DROPDOWN ===== */
 			.dd {
@@ -279,6 +304,11 @@
 				max-height: 280px;
 				overflow-y: auto;
 				min-width: max-content;
+				max-width: min(280px, calc(100vw - 28px));
+			}
+			.controls-right .dd-menu {
+				left: auto;
+				right: 0;
 			}
 			.dd-menu[hidden] {
 				display: none;
@@ -339,6 +369,127 @@
 				to {
 					transform: rotate(360deg);
 				}
+			}
+
+			/* ===== FILTER BAR ===== */
+			.filter-bar {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 10px;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 18px;
+			}
+			.filter-search {
+				position: relative;
+				flex: 0 1 280px;
+				min-width: 180px;
+			}
+			.filter-search input {
+				width: 100%;
+				background: var(--surface);
+				border: 1px solid var(--border);
+				color: var(--text);
+				border-radius: var(--radius-sm);
+				padding: 8px 32px 8px 12px;
+				font-family: var(--font-body);
+				font-size: 0.84rem;
+				transition:
+					border-color 0.15s,
+					background 0.15s;
+			}
+			.filter-search input:focus {
+				outline: none;
+				border-color: var(--teal);
+				background: var(--surface-hover);
+			}
+			.filter-search input::placeholder {
+				color: var(--text-faint);
+			}
+			.filter-clear {
+				position: absolute;
+				right: 6px;
+				top: 50%;
+				transform: translateY(-50%);
+				width: 22px;
+				height: 22px;
+				border: none;
+				border-radius: 50%;
+				background: rgba(255, 255, 255, 0.08);
+				color: var(--text-dim);
+				font-size: 0.72rem;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+			}
+			.filter-clear:hover {
+				background: rgba(255, 255, 255, 0.16);
+				color: var(--text);
+			}
+			.filter-clear[hidden] {
+				display: none;
+			}
+			.genre-pills {
+				display: flex;
+				gap: 6px;
+				align-items: center;
+				overflow-x: auto;
+				max-width: 100%;
+				padding-bottom: 2px;
+				scrollbar-width: thin;
+			}
+			.genre-pill {
+				border: 1px solid var(--border);
+				background: var(--surface);
+				color: var(--text-dim);
+				font-size: 0.74rem;
+				font-weight: 500;
+				padding: 5px 11px;
+				border-radius: 999px;
+				white-space: nowrap;
+				transition:
+					background 0.15s,
+					color 0.15s,
+					border-color 0.15s;
+			}
+			.genre-pill:hover {
+				background: var(--surface-hover);
+				color: var(--text);
+			}
+			.genre-pill.active {
+				background: var(--teal-dim);
+				border-color: rgba(94, 234, 212, 0.45);
+				color: var(--teal);
+				font-weight: 600;
+			}
+
+			/* ===== TOAST ===== */
+			.toast {
+				position: fixed;
+				bottom: 24px;
+				left: 50%;
+				transform: translateX(-50%) translateY(16px);
+				background: var(--bg-elevated);
+				border: 1px solid var(--border);
+				color: var(--text);
+				padding: 10px 16px;
+				border-radius: var(--radius-sm);
+				font-size: 0.84rem;
+				box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+				z-index: 80;
+				opacity: 0;
+				pointer-events: none;
+				transition:
+					opacity 0.2s ease,
+					transform 0.2s ease;
+			}
+			.toast.show {
+				opacity: 1;
+				transform: translateX(-50%) translateY(0);
+			}
+			.toast.error {
+				border-color: rgba(248, 113, 113, 0.45);
+				color: var(--danger);
 			}
 
 			/* ===== GRID ===== */
@@ -617,9 +768,15 @@
 			}
 			.modal-actions {
 				display: flex;
-				justify-content: flex-end;
+				justify-content: space-between;
+				align-items: center;
 				gap: 10px;
 				margin-top: 6px;
+			}
+			.modal-actions-right {
+				display: flex;
+				gap: 10px;
+				margin-left: auto;
 			}
 
 			.tab-row {
@@ -698,6 +855,13 @@
 				.dd-trigger {
 					width: 100%;
 					min-width: 0;
+				}
+				.filter-bar {
+					flex-direction: column;
+					align-items: stretch;
+				}
+				.filter-search {
+					flex: 1 1 auto;
 				}
 				.grid {
 					grid-template-columns: repeat(2, 1fr);
@@ -790,6 +954,22 @@
 					<button class="ghost-btn" id="newListBtn" type="button">
 						+ New list
 					</button>
+					<button
+						class="ghost-btn"
+						id="editListBtn"
+						type="button"
+						title="Edit current list"
+					>
+						Edit
+					</button>
+					<button
+						class="ghost-btn"
+						id="exportBtn"
+						type="button"
+						title="Export all lists as JSON"
+					>
+						Export JSON
+					</button>
 				</div>
 				<div class="controls-right">
 					<div class="dd" id="sortDD">
@@ -852,6 +1032,32 @@
 				</div>
 			</div>
 
+			<div class="filter-bar" id="filterBar">
+				<div class="filter-search">
+					<input
+						type="text"
+						id="searchFilter"
+						placeholder="Filter shows by title..."
+						aria-label="Filter shows by title"
+						autocomplete="off"
+					/>
+					<button
+						type="button"
+						class="filter-clear"
+						id="searchFilterClear"
+						aria-label="Clear filter"
+						hidden
+					>
+						✕
+					</button>
+				</div>
+				<div
+					class="genre-pills"
+					id="genrePills"
+					aria-label="Filter by genre"
+				></div>
+			</div>
+
 			<div class="grid" id="grid"></div>
 
 			<footer class="foot">
@@ -859,6 +1065,8 @@
 				<span>IMDb</span> · lists are saved on this device
 			</footer>
 		</div>
+
+		<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 		<div class="modal-overlay" id="modalOverlay" hidden>
 			<div
@@ -937,12 +1145,30 @@
 				</div>
 
 				<div class="modal-actions">
-					<button class="ghost-btn" id="modalCancel" type="button">
-						Cancel
+					<button
+						class="danger-btn"
+						id="modalDelete"
+						type="button"
+						hidden
+					>
+						Delete list
 					</button>
-					<button class="solid-btn" id="modalCreate" type="button">
-						Create list
-					</button>
+					<div class="modal-actions-right">
+						<button
+							class="ghost-btn"
+							id="modalCancel"
+							type="button"
+						>
+							Cancel
+						</button>
+						<button
+							class="solid-btn"
+							id="modalCreate"
+							type="button"
+						>
+							Create list
+						</button>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -952,9 +1178,12 @@
 				"use strict";
 
 				const LISTS_KEY = "seriesHub.lists.v1";
+				const SYNC_KEY = "seriesHub.fileSync.v1";
 				const CACHE_KEY = "seriesHub.cache.v1";
+				const PREFS_KEY = "seriesHub.prefs.v1";
 				const LISTS_FILE = "lists.json";
 				const API = "https://api.tvmaze.com";
+				const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 				const SORT_OPTIONS = [
 					{ value: "avg_asc", label: "⏱ Shortest episodes" },
@@ -969,78 +1198,79 @@
 
 				const FALLBACK_LISTS = {
 					Downloaded: [
-						"The Big Bang Theory",
-						"13 Reasons Why",
-						"Manifest",
-						"The Boys",
-						"Succession",
-						"Peaky Blinders",
-						"FROM",
-						"True Detective",
-						"The Bear",
-						"Silo",
-						"Dark",
-						"Euphoria",
-						"Tulsa King",
-						"The Walking Dead: Daryl Dixon",
-						"The Walking Dead: Dead City",
-						"Lupin",
-						"Utopia",
-						"The Haunting of Hill House",
-						"Sausage Party: Foodtopia",
-						"Quarry",
+						"13 Reasons Why (2017)",
+						"Dark (2017)",
+						"Euphoria (2019)",
+						"FROM (2022)",
+						"Lupin (2021)",
+						"Manifest (2018)",
+						"Peaky Blinders (2013)",
+						"Sausage Party: Foodtopia (2024)",
+						"Silo (2023)",
+						"Succession (2018)",
+						"The Bear (2022)",
+						"The Big Bang Theory (2007)",
+						"The Boys (2019)",
+						"The Haunting of Hill House (2018)",
+						"True Detective (2014)",
+						"Tulsa King (2022)",
+						"Utopia (2013)",
+						"The Walking Dead: Daryl Dixon (2023)",
+						"The Walking Dead: Dead City (2023)",
+						"Shrinking (2023)",
 					],
 					Watchlist: [
-						"Shrinking",
-						"Modern Family",
-						"Suits",
-						"President Curtis",
-						"Sherlock",
-						"Wayward Pines",
-						"Utopia",
-						"Tulsa King",
-						"True Detective",
-						"The Haunting of Hill House",
-						"The Big Bang Theory",
-						"Sausage Party: Foodtopia",
-						"Quarry",
-						"Manifest",
-						"Lupin",
-						"Chernobyl",
-						"Houdini",
-						"Broadchurch",
-						"Sweet Tooth",
-						"Hunters",
-						"Euphoria",
-						"13 Reasons Why",
-						"This Is Going to Hurt",
-						"The Bear",
-						"The Terminal List: Dark Wolf",
-						"Why Women Kill",
-						"The IT Crowd",
-						"FROM",
-						"Silo",
-						"Succession",
-						"Peaky Blinders",
-						"Masters of the Air",
-						"The Sopranos",
-						"Dexter",
-						"The Americans",
-						"Widow's Bay",
-						"The Day",
-						"Presumed Innocent",
-						"1899",
-						"The Walking Dead: Dead City",
-						"Defending Jacob",
-						"Dark",
-						"The Boys",
-						"Lost",
-						"Into the Night",
-						"Bad Sisters",
-						"Black Bird",
-						"The 100",
-						"HIS & HERS",
-						"The Walking Dead: Daryl Dixon",
+						"Good Girls (2018)",
+						"House (2004)",
+						"Shrinking (2023)",
+						"Modern Family (2009)",
+						"Suits (2011)",
+						"President Curtis (2026)",
+						"Sherlock (2010)",
+						"Wayward Pines (2015)",
+						"Utopia (2013)",
+						"Tulsa King (2022)",
+						"True Detective (2014)",
+						"The Haunting of Hill House (2018)",
+						"The Big Bang Theory (2007)",
+						"Sausage Party: Foodtopia (2024)",
+						"Manifest (2018)",
+						"Lupin (2021)",
+						"Chernobyl (2019)",
+						"Houdini (2014)",
+						"Broadchurch (2013)",
+						"Sweet Tooth (2021)",
+						"Hunters (2020)",
+						"Euphoria (2019)",
+						"13 Reasons Why (2017)",
+						"This Is Going to Hurt (2022)",
+						"The Bear (2022)",
+						"The Terminal List: Dark Wolf (2025)",
+						"Why Women Kill (2019)",
+						"The IT Crowd (2006)",
+						"FROM (2022)",
+						"Silo (2023)",
+						"Succession (2018)",
+						"Peaky Blinders (2013)",
+						"Masters of the Air (2024)",
+						"The Sopranos (1999)",
+						"Dexter (2006)",
+						"The Americans (2013)",
+						"Widow's Bay (2026)",
+						"De Dag (2018)",
+						"Presumed Innocent (2024)",
+						"1899 (2022)",
+						"The Walking Dead: Dead City (2023)",
+						"Defending Jacob (2020)",
+						"Dark (2017)",
+						"The Boys (2019)",
+						"Lost (2004)",
+						"Into the Night (2020)",
+						"Bad Sisters (2022)",
+						"Black Bird (2022)",
+						"The 100 (2014)",
+						"HIS & HERS (2026)",
+						"The Walking Dead: Daryl Dixon (2023)",
 					],
 				};
 
@@ -1048,17 +1278,51 @@
 				let cache = {};
 				let activeList = null;
 				let sortMode = "avg_asc";
+				let searchQuery = "";
+				let activeGenre = "";
 				let loadToken = 0;
+				let isLoading = false;
+				let currentRecords = [];
+				let editingListName = null;
+				let pendingDeleteConfirm = false;
+				let toastTimer = null;
+
+				// ---------- toast ----------
+				const showToast = (msg, isError = false) => {
+					const el = document.getElementById("toast");
+					el.textContent = msg;
+					el.classList.toggle("error", isError);
+					el.classList.add("show");
+					clearTimeout(toastTimer);
+					toastTimer = setTimeout(() => {
+						el.classList.remove("show");
+					}, 2600);
+				};
 
 				// ---------- storage ----------
-				const loadSavedLists = () => {
+				const readJsonStorage = (key, fallback) => {
 					try {
-						const raw = localStorage.getItem(LISTS_KEY);
-						return raw ? JSON.parse(raw) : null;
+						const raw = localStorage.getItem(key);
+						return raw ? JSON.parse(raw) : fallback;
 					} catch {
-						return null;
+						return fallback;
 					}
 				};
+
+				const writeJsonStorage = (key, value) => {
+					try {
+						localStorage.setItem(key, JSON.stringify(value));
+					} catch {}
+				};
+
+				const loadSavedLists = () => readJsonStorage(LISTS_KEY, null);
+				const saveLists = () => writeJsonStorage(LISTS_KEY, lists);
+				const loadFileSync = () => readJsonStorage(SYNC_KEY, null);
+				const saveFileSync = (data) => writeJsonStorage(SYNC_KEY, data);
+
+				const loadPrefs = () => readJsonStorage(PREFS_KEY, {});
+				const savePrefs = () =>
+					writeJsonStorage(PREFS_KEY, { activeList, sortMode });
 
 				const fetchListsFile = async () => {
 					try {
@@ -1079,26 +1343,28 @@
 					}
 				};
 
-				const saveLists = () => {
-					try {
-						localStorage.setItem(LISTS_KEY, JSON.stringify(lists));
-					} catch {}
-				};
-
 				const loadCache = () => {
-					try {
-						const raw = localStorage.getItem(CACHE_KEY);
-						return raw ? JSON.parse(raw) : {};
-					} catch {
-						return {};
-					}
+					const loaded = readJsonStorage(CACHE_KEY, {});
+					if (!loaded || typeof loaded !== "object") return {};
+					const now = Date.now();
+					let cleaned = false;
+					Object.keys(loaded).forEach((k) => {
+						const rec = loaded[k];
+						if (
+							!rec ||
+							rec.error ||
+							!rec.fetchedAt ||
+							now - rec.fetchedAt >= CACHE_TTL_MS
+						) {
+							delete loaded[k];
+							cleaned = true;
+						}
+					});
+					if (cleaned) writeJsonStorage(CACHE_KEY, loaded);
+					return loaded;
 				};
 
-				const saveCache = () => {
-					try {
-						localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-					} catch {}
-				};
+				const saveCache = () => writeJsonStorage(CACHE_KEY, cache);
 
 				const keyOf = (title) => title.trim().toLowerCase();
 
@@ -1123,8 +1389,9 @@
 				// ---------- utilities ----------
 				const fmtDuration = (mins) => {
 					if (!mins || mins <= 0) return "—";
-					const h = Math.floor(mins / 60);
-					const m = Math.round(mins % 60);
+					const total = Math.round(mins);
+					const h = Math.floor(total / 60);
+					const m = total % 60;
 					if (h <= 0) return `${m}m`;
 					if (m === 0) return `${h}h`;
 					return `${h}h ${m}m`;
@@ -1143,6 +1410,51 @@
 							})[c],
 					);
 
+				const sanitizeUrl = (url) => {
+					if (!url) return null;
+					try {
+						const parsed = new URL(String(url));
+						if (
+							parsed.protocol === "https:" ||
+							parsed.protocol === "http:"
+						) {
+							return parsed.href;
+						}
+					} catch {}
+					return null;
+				};
+
+				const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+				const fetchJsonWithRetry = async (url, maxRetries = 3) => {
+					let lastErr;
+					for (let attempt = 0; attempt <= maxRetries; attempt++) {
+						const res = await fetch(url);
+						if (res.ok) return res.json();
+						if (res.status === 404) {
+							throw new Error("not found");
+						}
+						if (
+							(res.status === 429 || res.status >= 500) &&
+							attempt < maxRetries
+						) {
+							const retryAfter = parseInt(
+								res.headers.get("Retry-After"),
+								10,
+							);
+							const delayMs =
+								!Number.isNaN(retryAfter) && retryAfter > 0
+									? retryAfter * 1000
+									: 700 * 2 ** attempt;
+							await sleep(delayMs);
+							continue;
+						}
+						lastErr = new Error(`HTTP ${res.status}`);
+						break;
+					}
+					throw lastErr || new Error("request failed");
+				};
+
 				const processWithConcurrency = async (
 					items,
 					concurrency,
@@ -1152,7 +1464,8 @@
 					const runners = Array.from({ length: concurrency }).map(
 						async () => {
 							while (i < items.length) {
-								await worker(items[i++]);
+								const idx = i++;
+								await worker(items[idx], idx);
 							}
 						},
 					);
@@ -1162,25 +1475,30 @@
 				// ---------- data fetching ----------
 				const fetchSeries = async (rawTitle) => {
 					const k = keyOf(rawTitle);
-					if (cache[k]) return cache[k];
+					const cached = cache[k];
+					if (
+						cached &&
+						!cached.error &&
+						cached.fetchedAt &&
+						Date.now() - cached.fetchedAt < CACHE_TTL_MS
+					) {
+						return cached;
+					}
 
 					const entry = parseEntry(rawTitle);
 
 					try {
-						// تاخیر کوتاه برای جلوگیری از خطای 429 TVmaze
-						await new Promise((r) => setTimeout(r, 250));
+						await sleep(220);
 
 						let show;
 						if (entry.id) {
-							const r = await fetch(`${API}/shows/${entry.id}`);
-							if (!r.ok) throw new Error("show id not found");
-							show = await r.json();
+							show = await fetchJsonWithRetry(
+								`${API}/shows/${entry.id}`,
+							);
 						} else {
-							const r = await fetch(
+							const results = await fetchJsonWithRetry(
 								`${API}/search/shows?q=${encodeURIComponent(entry.title)}`,
 							);
-							if (!r.ok) throw new Error("search failed");
-							const results = await r.json();
 							if (!results || !results.length)
 								throw new Error("not found");
 
@@ -1191,29 +1509,30 @@
 									s.name &&
 									s.name.trim().toLowerCase() === lowerTitle,
 							);
-							let candidates = exact.length ? exact : shows;
 
-							if (entry.year && candidates.length > 1) {
-								const withYear = candidates.filter(
-									(s) =>
-										s.premiered &&
-										parseInt(
-											s.premiered.slice(0, 4),
-											10,
-										) === entry.year,
-								);
-								if (withYear.length) candidates = withYear;
+							const matchesYear = (s) =>
+								s.premiered &&
+								parseInt(s.premiered.slice(0, 4), 10) ===
+									entry.year;
+
+							if (entry.year) {
+								const exactYear = exact.filter(matchesYear);
+								const anyYear = shows.filter(matchesYear);
+								show =
+									exactYear[0] ||
+									anyYear[0] ||
+									exact[0] ||
+									shows[0];
+							} else {
+								show = exact[0] || shows[0];
 							}
-							show = candidates[0];
 						}
 
 						if (!show) throw new Error("not found");
 
-						const epRes = await fetch(
+						const episodes = await fetchJsonWithRetry(
 							`${API}/shows/${show.id}/episodes?specials=0`,
 						);
-						if (!epRes.ok) throw new Error("episodes failed");
-						const episodes = await epRes.json();
 
 						const withRuntime = episodes.filter(
 							(e) =>
@@ -1228,18 +1547,21 @@
 							? totalRuntime / episodeCount
 							: show.runtime || 0;
 
+						const hasImdb = Boolean(show.externals?.imdb);
 						const record = {
 							title: show.name,
 							queryTitle: entry.raw,
-							poster:
+							poster: sanitizeUrl(
 								show.image?.original ||
-								show.image?.medium ||
-								null,
+									show.image?.medium ||
+									null,
+							),
 							genres: show.genres || [],
 							rating: show.rating?.average || null,
-							imdbUrl: show.externals?.imdb
+							hasImdb,
+							imdbUrl: hasImdb
 								? `https://www.imdb.com/title/${show.externals.imdb}/`
-								: show.url,
+								: sanitizeUrl(show.url),
 							avgRuntime,
 							totalRuntime:
 								totalRuntime ||
@@ -1253,19 +1575,17 @@
 						saveCache();
 						return record;
 					} catch (err) {
-						const record = {
+						// Do not persist transient errors into localStorage cache
+						return {
 							title: entry.raw,
 							queryTitle: entry.raw,
 							error: err.message || "lookup failed",
 							fetchedAt: Date.now(),
 						};
-						cache[k] = record;
-						saveCache();
-						return record;
 					}
 				};
 
-				// ---------- sorting ----------
+				// ---------- sorting & filtering ----------
 				const sortRecords = (records, mode) => {
 					const good = records.filter((r) => !r.error);
 					const bad = records.filter((r) => r.error);
@@ -1288,6 +1608,65 @@
 						}[mode] || ((a, b) => a.title.localeCompare(b.title));
 
 					return [...good.sort(cmp), ...bad];
+				};
+
+				const filterRecords = (records) => {
+					const q = searchQuery.trim().toLowerCase();
+					return records.filter((r) => {
+						if (!r) return false;
+						if (q) {
+							const titleMatch = (r.title || "")
+								.toLowerCase()
+								.includes(q);
+							const queryMatch = (r.queryTitle || "")
+								.toLowerCase()
+								.includes(q);
+							if (!titleMatch && !queryMatch) return false;
+						}
+						if (activeGenre) {
+							if (
+								r.error ||
+								!Array.isArray(r.genres) ||
+								!r.genres.includes(activeGenre)
+							) {
+								return false;
+							}
+						}
+						return true;
+					});
+				};
+
+				const renderGenrePills = (records) => {
+					const container = document.getElementById("genrePills");
+					const counts = new Map();
+					records.forEach((r) => {
+						if (!r || r.error || !Array.isArray(r.genres)) return;
+						r.genres.forEach((g) => {
+							counts.set(g, (counts.get(g) || 0) + 1);
+						});
+					});
+
+					if (activeGenre && !counts.has(activeGenre)) {
+						activeGenre = "";
+					}
+
+					const genres = Array.from(counts.entries())
+						.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+						.map(([g]) => g);
+
+					if (!genres.length) {
+						container.innerHTML = "";
+						return;
+					}
+
+					const allBtn = `<button type="button" class="genre-pill${activeGenre === "" ? " active" : ""}" data-genre="">All</button>`;
+					const pills = genres
+						.map(
+							(g) =>
+								`<button type="button" class="genre-pill${activeGenre === g ? " active" : ""}" data-genre="${escapeHtml(g)}">${escapeHtml(g)}</button>`,
+						)
+						.join("");
+					container.innerHTML = allBtn + pills;
 				};
 
 				// ---------- rendering ----------
@@ -1319,7 +1698,7 @@
 				const buildCard = (record, minAvg, maxAvg) => {
 					const a = document.createElement("a");
 					a.className = "card";
-					a.href = record.imdbUrl || "#";
+					a.href = sanitizeUrl(record.imdbUrl) || "#";
 					a.target = "_blank";
 					a.rel = "noopener noreferrer";
 
@@ -1331,7 +1710,7 @@
 										100,
 								)
 							: 100;
-					pct = Math.max(3, Math.min(100, pct)); // حداقل مقدار برای نمایش گرافیکی
+					pct = Math.max(3, Math.min(100, pct));
 
 					const genreTags = (record.genres || [])
 						.slice(0, 3)
@@ -1345,11 +1724,21 @@
 						? `<span class="rating">★ ${record.rating.toFixed(1)}</span>`
 						: "";
 
+					const safePoster = sanitizeUrl(record.poster);
+					const isImdb =
+						typeof record.hasImdb === "boolean"
+							? record.hasImdb
+							: Boolean(
+									record.imdbUrl &&
+										record.imdbUrl.includes("imdb.com"),
+								);
+					const badgeLabel = isImdb ? "IMDb ↗" : "TVmaze ↗";
+
 					a.innerHTML = `
 						<div class="poster-wrap">
-							${record.poster ? `<img src="${record.poster}" alt="" loading="lazy">` : `<div class="no-art">${escapeHtml(record.title)}</div>`}
+							${safePoster ? `<img src="${escapeHtml(safePoster)}" alt="${escapeHtml(record.title)} poster" loading="lazy">` : `<div class="no-art">${escapeHtml(record.title)}</div>`}
 							<div class="badge badge-runtime">${Math.round(record.avgRuntime)}m/ep</div>
-							<div class="badge badge-imdb">IMDb ↗</div>
+							<div class="badge badge-imdb">${badgeLabel}</div>
 						</div>
 						<div class="card-body">
 							<h3>${escapeHtml(record.title)}</h3>
@@ -1368,90 +1757,48 @@
 				};
 
 				const updateReadout = (records) => {
-					const good = records.filter((r) => !r.error);
-					const totalMinutes = good.reduce(
-						(s, r) => s + (r.totalRuntime || 0),
-						0,
+					const good = records.filter((r) => r && !r.error);
+					const totalMinutes = Math.round(
+						good.reduce((s, r) => s + (r.totalRuntime || 0), 0),
 					);
-					const totalHours = totalMinutes / 60;
+					const totalHours = Math.floor(totalMinutes / 60);
+					const remMins = totalMinutes % 60;
 					const days = Math.floor(totalHours / 24);
-					const remHours = Math.round(totalHours - days * 24);
+					const remHours = totalHours % 24;
 
 					document.getElementById("statCount").textContent =
 						good.length;
 					document.getElementById("statTime").textContent =
-						`${Math.floor(totalHours)}h ${Math.round(totalMinutes % 60)}m`;
+						`${totalHours}h ${remMins}m`;
 					document.getElementById("statDays").textContent =
 						`${days}d ${remHours}h`;
 				};
 
-				const renderList = async () => {
-					const titles = lists[activeList] || [];
+				const renderResolvedGrid = () => {
 					const grid = document.getElementById("grid");
-					const myToken = ++loadToken;
-					grid.innerHTML = "";
+					const resolved = currentRecords.filter(Boolean);
+					const visible = filterRecords(resolved);
 
-					if (!titles.length) {
+					renderGenrePills(resolved);
+					updateReadout(visible);
+
+					if (!visible.length && !isLoading) {
+						grid.innerHTML = "";
 						const empty = document.createElement("div");
 						empty.className = "empty-state";
 						empty.innerHTML =
-							'<div class="big">This list is empty</div>Add some titles from the New list button above.';
+							'<div class="big">No matching shows</div>Try clearing the search box or switching genre.';
 						grid.appendChild(empty);
-						updateReadout([]);
 						return;
 					}
 
-					// ذخیره رفرنس اسکلتون‌ها برای بروزرسانی درجا (In-place)
-					const placeholders = new Map();
-					titles.forEach((t) => {
-						const sk = skeletonCard(t);
-						grid.appendChild(sk);
-						placeholders.set(keyOf(t), sk);
-					});
-
-					const resolved = [];
-
-					// اجرای درخواست‌ها با محدودیت 3 درخواست همزمان
-					await processWithConcurrency(titles, 3, async (title) => {
-						const record = await fetchSeries(title);
-						if (myToken !== loadToken) return;
-
-						resolved.push(record);
-
-						const goodAvgs = resolved
-							.filter((r) => !r.error)
-							.map((r) => r.avgRuntime || 0);
-						const maxAvg = goodAvgs.length
-							? Math.max(...goodAvgs)
-							: 0;
-						const minAvg = goodAvgs.length
-							? Math.min(...goodAvgs)
-							: 0;
-
-						const newCard = record.error
-							? errorCard(record)
-							: buildCard(record, minAvg, maxAvg);
-
-						// جایگزینی درجا و جلوگیری از DOM Thrashing
-						const ph = placeholders.get(keyOf(title));
-						if (ph) {
-							ph.replaceWith(newCard);
-							placeholders.set(keyOf(title), newCard);
-						}
-
-						updateReadout(resolved);
-					});
-
-					if (myToken !== loadToken) return;
-
-					// مرتب‌سازی نهایی پس از بارگذاری کامل تمامی داده‌ها
-					const goodAvgs = resolved
+					const goodAvgs = visible
 						.filter((r) => !r.error)
 						.map((r) => r.avgRuntime || 0);
 					const maxAvg = goodAvgs.length ? Math.max(...goodAvgs) : 0;
 					const minAvg = goodAvgs.length ? Math.min(...goodAvgs) : 0;
 
-					const sorted = sortRecords(resolved, sortMode);
+					const sorted = sortRecords(visible, sortMode);
 					grid.innerHTML = "";
 					sorted.forEach((r) => {
 						grid.appendChild(
@@ -1460,6 +1807,71 @@
 								: buildCard(r, minAvg, maxAvg),
 						);
 					});
+				};
+
+				const renderList = async () => {
+					const titles = lists[activeList] || [];
+					const grid = document.getElementById("grid");
+					const myToken = ++loadToken;
+					isLoading = true;
+					currentRecords = new Array(titles.length).fill(null);
+					grid.innerHTML = "";
+
+					if (!titles.length) {
+						isLoading = false;
+						renderGenrePills([]);
+						const empty = document.createElement("div");
+						empty.className = "empty-state";
+						empty.innerHTML =
+							'<div class="big">This list is empty</div>Add some titles from the Edit or New list button above.';
+						grid.appendChild(empty);
+						updateReadout([]);
+						return;
+					}
+
+					const placeholders = titles.map((t) => {
+						const sk = skeletonCard(t);
+						grid.appendChild(sk);
+						return sk;
+					});
+
+					await processWithConcurrency(
+						titles,
+						3,
+						async (title, idx) => {
+							const record = await fetchSeries(title);
+							if (myToken !== loadToken) return;
+
+							currentRecords[idx] = record;
+
+							const resolved = currentRecords.filter(Boolean);
+							const goodAvgs = resolved
+								.filter((r) => !r.error)
+								.map((r) => r.avgRuntime || 0);
+							const maxAvg = goodAvgs.length
+								? Math.max(...goodAvgs)
+								: 0;
+							const minAvg = goodAvgs.length
+								? Math.min(...goodAvgs)
+								: 0;
+
+							const newCard = record.error
+								? errorCard(record)
+								: buildCard(record, minAvg, maxAvg);
+
+							const ph = placeholders[idx];
+							if (ph && ph.isConnected) {
+								ph.replaceWith(newCard);
+								placeholders[idx] = newCard;
+							}
+
+							updateReadout(filterRecords(resolved));
+						},
+					);
+
+					if (myToken !== loadToken) return;
+					isLoading = false;
+					renderResolvedGrid();
 				};
 
 				// ---------- custom dropdown ----------
@@ -1578,6 +1990,13 @@
 						})),
 					(value) => {
 						activeList = value;
+						searchQuery = "";
+						activeGenre = "";
+						document.getElementById("searchFilter").value = "";
+						document.getElementById("searchFilterClear").hidden =
+							true;
+						savePrefs();
+						listDropdown.refresh();
 						renderList();
 					},
 				);
@@ -1591,35 +2010,45 @@
 						})),
 					(value) => {
 						sortMode = value;
-						const titles = lists[activeList] || [];
-						const resolved = titles
-							.map((t) => cache[keyOf(t)])
-							.filter(Boolean);
-
-						const goodAvgs = resolved
-							.filter((r) => !r.error)
-							.map((r) => r.avgRuntime || 0);
-						const maxAvg = goodAvgs.length
-							? Math.max(...goodAvgs)
-							: 0;
-						const minAvg = goodAvgs.length
-							? Math.min(...goodAvgs)
-							: 0;
-
-						const sorted = sortRecords(resolved, sortMode);
-						const grid = document.getElementById("grid");
-						grid.innerHTML = "";
-						sorted.forEach((r) =>
-							grid.appendChild(
-								r.error
-									? errorCard(r)
-									: buildCard(r, minAvg, maxAvg),
-							),
-						);
+						savePrefs();
+						sortDropdown.refresh();
+						if (!isLoading) {
+							renderResolvedGrid();
+						}
 					},
 				);
 
-				// ---------- events ----------
+				// ---------- filter events ----------
+				const searchFilterEl = document.getElementById("searchFilter");
+				const searchFilterClear =
+					document.getElementById("searchFilterClear");
+
+				searchFilterEl.addEventListener("input", (e) => {
+					searchQuery = e.target.value;
+					searchFilterClear.hidden = searchQuery.length === 0;
+					if (!isLoading) renderResolvedGrid();
+				});
+
+				searchFilterClear.addEventListener("click", () => {
+					searchQuery = "";
+					searchFilterEl.value = "";
+					searchFilterClear.hidden = true;
+					if (!isLoading) renderResolvedGrid();
+					searchFilterEl.focus();
+				});
+
+				document
+					.getElementById("genrePills")
+					.addEventListener("click", (e) => {
+						const btn = e.target.closest(".genre-pill");
+						if (!btn) return;
+						const nextGenre = btn.dataset.genre || "";
+						activeGenre =
+							activeGenre === nextGenre ? "" : nextGenre;
+						if (!isLoading) renderResolvedGrid();
+					});
+
+				// ---------- refresh & export ----------
 				document
 					.getElementById("refreshBtn")
 					.addEventListener("click", function () {
@@ -1631,8 +2060,36 @@
 						renderList();
 					});
 
-				// ---------- new list modal ----------
+				document
+					.getElementById("exportBtn")
+					.addEventListener("click", async () => {
+						const jsonText = JSON.stringify(lists, null, 4);
+						const blob = new Blob([jsonText], {
+							type: "application/json",
+						});
+						const url = URL.createObjectURL(blob);
+						const a = document.createElement("a");
+						a.href = url;
+						a.download = "lists.json";
+						document.body.appendChild(a);
+						a.click();
+						a.remove();
+						setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+						try {
+							await navigator.clipboard.writeText(jsonText);
+							showToast("Exported lists.json & copied JSON!");
+						} catch {
+							showToast("Downloaded lists.json!");
+						}
+					});
+
+				// ---------- list modal (new / edit / import) ----------
 				const overlay = document.getElementById("modalOverlay");
+				const modalTitle = document.getElementById("modalTitle");
+				const modalCreate = document.getElementById("modalCreate");
+				const modalDelete = document.getElementById("modalDelete");
+				const tabRow = overlay.querySelector(".tab-row");
 				const tabBtnManual = document.getElementById("tabBtnManual");
 				const tabBtnJson = document.getElementById("tabBtnJson");
 				const paneManual = document.getElementById("paneManual");
@@ -1654,22 +2111,73 @@
 				tabBtnManual.addEventListener("click", () => setTab("manual"));
 				tabBtnJson.addEventListener("click", () => setTab("json"));
 
+				const resetModalBorders = () => {
+					["newListName", "newListTitles", "importJson"].forEach(
+						(id) => {
+							document.getElementById(id).style.borderColor = "";
+						},
+					);
+				};
+
 				document
 					.getElementById("newListBtn")
 					.addEventListener("click", () => {
+						editingListName = null;
+						pendingDeleteConfirm = false;
+						modalTitle.textContent = "New list";
+						modalCreate.textContent = "Create list";
+						modalDelete.hidden = true;
+						tabRow.hidden = false;
 						document.getElementById("newListName").value = "";
 						document.getElementById("newListTitles").value = "";
 						document.getElementById("importJson").value = "";
-						["newListName", "newListTitles", "importJson"].forEach(
-							(id) => {
-								document.getElementById(id).style.borderColor =
-									"";
-							},
-						);
+						resetModalBorders();
 						setTab("manual");
 						overlay.hidden = false;
 						document.getElementById("newListName").focus();
 					});
+
+				document
+					.getElementById("editListBtn")
+					.addEventListener("click", () => {
+						if (!activeList || !lists[activeList]) return;
+						editingListName = activeList;
+						pendingDeleteConfirm = false;
+						modalTitle.textContent = `Edit "${activeList}"`;
+						modalCreate.textContent = "Save changes";
+						modalDelete.hidden = false;
+						modalDelete.textContent = "Delete list";
+						modalDelete.disabled = Object.keys(lists).length <= 1;
+						tabRow.hidden = true;
+						document.getElementById("newListName").value =
+							activeList;
+						document.getElementById("newListTitles").value = (
+							lists[activeList] || []
+						).join("\n");
+						resetModalBorders();
+						setTab("manual");
+						overlay.hidden = false;
+						document.getElementById("newListTitles").focus();
+					});
+
+				modalDelete.addEventListener("click", () => {
+					if (!editingListName || Object.keys(lists).length <= 1)
+						return;
+					if (!pendingDeleteConfirm) {
+						pendingDeleteConfirm = true;
+						modalDelete.textContent = "Click again to delete";
+						return;
+					}
+					const deletedName = editingListName;
+					delete lists[deletedName];
+					saveLists();
+					activeList = Object.keys(lists)[0] || null;
+					savePrefs();
+					listDropdown.refresh();
+					overlay.hidden = true;
+					renderList();
+					showToast(`Deleted "${deletedName}"`);
+				});
 
 				document
 					.getElementById("modalCancel")
@@ -1691,10 +2199,19 @@
 							const titlesEl =
 								document.getElementById("newListTitles");
 							const name = nameEl.value.trim();
-							const titles = titlesEl.value
+							const rawTitles = titlesEl.value
 								.split(/[,\n]/)
 								.map((s) => s.trim())
 								.filter(Boolean);
+
+							// Deduplicate while preserving order
+							const seen = new Set();
+							const titles = rawTitles.filter((t) => {
+								const k = keyOf(t);
+								if (seen.has(k)) return false;
+								seen.add(k);
+								return true;
+							});
 
 							nameEl.style.borderColor = name
 								? ""
@@ -1704,12 +2221,22 @@
 								: "var(--danger)";
 							if (!name || !titles.length) return;
 
+							if (editingListName && editingListName !== name) {
+								delete lists[editingListName];
+							}
+
 							lists[name] = titles;
 							saveLists();
 							activeList = name;
+							savePrefs();
 							listDropdown.refresh();
 							overlay.hidden = true;
 							renderList();
+							showToast(
+								editingListName
+									? `Saved "${name}"`
+									: `Created "${name}"`,
+							);
 						} else {
 							const ta = document.getElementById("importJson");
 							let parsed;
@@ -1730,6 +2257,7 @@
 							}
 
 							let firstNew = null;
+							let importedCount = 0;
 							Object.entries(parsed).forEach(([name, titles]) => {
 								if (!Array.isArray(titles)) return;
 								const cleaned = titles
@@ -1737,6 +2265,7 @@
 									.filter(Boolean);
 								if (!cleaned.length) return;
 								lists[name] = cleaned;
+								importedCount++;
 								if (firstNew === null) firstNew = name;
 							});
 
@@ -1748,29 +2277,61 @@
 							ta.style.borderColor = "";
 							saveLists();
 							activeList = firstNew;
+							savePrefs();
 							listDropdown.refresh();
 							overlay.hidden = true;
 							renderList();
+							showToast(
+								`Imported ${importedCount} list${importedCount > 1 ? "s" : ""}`,
+							);
 						}
 					});
 
 				// ---------- boot ----------
 				(async () => {
 					cache = loadCache();
+					const prefs = loadPrefs();
+					if (
+						prefs.sortMode &&
+						SORT_OPTIONS.some((o) => o.value === prefs.sortMode)
+					) {
+						sortMode = prefs.sortMode;
+					}
 
-					// همیشه اول از فایل می‌خوانیم
+					const saved = loadSavedLists();
+					const lastFile = loadFileSync();
 					const fromFile = await fetchListsFile();
+
 					if (fromFile) {
-						lists = fromFile;
-						saveLists(); // بروزرسانی لوکال استوریج با دیتای جدید فایل
+						// Smart merge: keep user's custom lists & unchanged local edits,
+						// while propagating any updates from lists.json automatically.
+						const merged =
+							saved && typeof saved === "object"
+								? { ...saved }
+								: {};
+						Object.entries(fromFile).forEach(([name, arr]) => {
+							const fileChanged =
+								!lastFile ||
+								JSON.stringify(lastFile[name]) !==
+									JSON.stringify(arr);
+							if (!(name in merged) || fileChanged) {
+								merged[name] = arr;
+							}
+						});
+						lists = merged;
+						saveFileSync(fromFile);
+						saveLists();
 					} else {
-						// اگر فایل در دسترس نبود، از لوکال استوریج یا فال‌بک استفاده کن
-						const saved = loadSavedLists();
 						lists =
 							saved || JSON.parse(JSON.stringify(FALLBACK_LISTS));
 					}
 
-					activeList = Object.keys(lists)[0] || null;
+					const listNames = Object.keys(lists);
+					activeList =
+						prefs.activeList && lists[prefs.activeList]
+							? prefs.activeList
+							: listNames[0] || null;
+
 					listDropdown.refresh();
 					sortDropdown.refresh();
 					renderList();
@@ -1779,3 +2340,4 @@
 		</script>
 	</body>
 </html>
+
