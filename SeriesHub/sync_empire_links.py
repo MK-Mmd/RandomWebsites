@@ -1,8 +1,7 @@
-#!/usr/bin/env python3
 """
-sync_empire_links.py — Fast, concurrent EmpireBestTV direct-link resolver for SeriesHub.
+sync_empire_links.py — Rate-limit-aware EmpireBestTV direct-link resolver for SeriesHub.
 
-Reads SeriesHub/lists.json, concurrently queries the configured EmpireBestTV mirror's
+Reads lists.json next to this script, queries the configured EmpireBestTV mirror's
 search page (with gzip compression) for any show not yet cached in empire_links.json,
 parses Nuxt 3's embedded __NUXT_DATA__ SSR payload (with an HTML <a> fallback), and
 stores ONLY relative paths (e.g. "/series/breaking-bad") so changing the mirror domain
@@ -11,9 +10,9 @@ in SeriesHub automatically updates every card link.
 Zero external dependencies (Python 3.9+ standard library only).
 
 Usage:
-    python3 sync_empire_links.py --lists lists.json --output empire_links.json
-    python3 sync_empire_links.py --workers 8 --base-url https://ebtvmovie38.cfd
-    python3 sync_empire_links.py --refresh
+    python sync_empire_links.py
+    python sync_empire_links.py --workers 2 --delay 0.6 --base-url https://ebtvmovie38.cfd
+    python sync_empire_links.py --refresh
 """
 
 from __future__ import annotations
@@ -36,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_BASE_URL = os.environ.get("EMPIRE_BASE_URL", "https://ebtvmovie38.cfd")
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -75,7 +75,7 @@ def slug_to_text(path: str) -> str:
     return normalize_text(slug.replace("-", " "))
 
 
-def fetch_html(url: str, timeout: float = 15.0, retries: int = 2) -> Optional[str]:
+def fetch_html(url: str, timeout: float = 15.0, retries: int = 4) -> Optional[str]:
     req = urllib.request.Request(
         url,
         headers={
@@ -94,13 +94,18 @@ def fetch_html(url: str, timeout: float = 15.0, retries: int = 2) -> Optional[st
                 return raw.decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504) and attempt < retries:
-                time.sleep(1.2 * (attempt + 1))
+                retry_after = e.headers.get("Retry-After") if e.headers else None
+                try:
+                    wait_s = float(retry_after) if retry_after else 3.0 * (attempt + 1)
+                except ValueError:
+                    wait_s = 3.0 * (attempt + 1)
+                time.sleep(min(wait_s, 15.0))
                 continue
             print(f"  [HTTP {e.code}] {url}", file=sys.stderr)
             return None
         except Exception as e:
             if attempt < retries:
-                time.sleep(1.2 * (attempt + 1))
+                time.sleep(2.0 * (attempt + 1))
                 continue
             print(f"  [ERR] {url}: {e}", file=sys.stderr)
             return None
@@ -275,11 +280,18 @@ def resolve_title(
     query = urllib.parse.urlencode({"q": title, "page": "1"})
     search_url = f"{base_url.rstrip('/')}/search?{query}"
 
-    page_html = fetch_html(search_url)
-    if not page_html:
-        return None
+    candidates: List[Candidate] = []
+    # Retry once with backoff if server returned a soft-throttled page with 0 results
+    for soft_attempt in range(2):
+        page_html = fetch_html(search_url)
+        if not page_html:
+            return None
+        candidates = extract_candidates(page_html)
+        if candidates:
+            break
+        if soft_attempt == 0:
+            time.sleep(3.5)
 
-    candidates = extract_candidates(page_html)
     if not candidates:
         return None
 
@@ -309,19 +321,19 @@ def save_output(output_path: Path, data: Dict[str, str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Concurrently resolve direct EmpireBestTV relative paths for SeriesHub."
+        description="Rate-limit-aware EmpireBestTV direct-link resolver for SeriesHub."
     )
     parser.add_argument(
         "--lists",
         type=Path,
-        default=Path("SeriesHub/lists.json"),
-        help="Path to SeriesHub lists.json",
+        default=SCRIPT_DIR / "lists.json",
+        help="Path to lists.json (default: next to this script)",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("SeriesHub/empire_links.json"),
-        help="Path to output empire_links.json",
+        default=SCRIPT_DIR / "empire_links.json",
+        help="Path to empire_links.json (default: next to this script)",
     )
     parser.add_argument(
         "--base-url",
@@ -331,14 +343,14 @@ def main() -> int:
     parser.add_argument(
         "--workers",
         type=int,
-        default=6,
-        help="Number of concurrent search workers (default: 6)",
+        default=2,
+        help="Number of concurrent search workers (default: 2 to avoid burst rate limits)",
     )
     parser.add_argument(
         "--delay",
         type=float,
-        default=0.05,
-        help="Per-worker delay in seconds between requests (default: 0.05)",
+        default=0.6,
+        help="Per-worker delay in seconds between requests (default: 0.6)",
     )
     parser.add_argument(
         "--refresh",
