@@ -500,6 +500,7 @@
 			}
 
 			.card {
+				position: relative;
 				display: flex;
 				flex-direction: column;
 				background: var(--surface);
@@ -510,6 +511,16 @@
 					transform 0.18s ease,
 					border-color 0.18s ease,
 					background 0.18s ease;
+			}
+			.card-main-link {
+				position: absolute;
+				inset: 0;
+				z-index: 1;
+				border-radius: inherit;
+			}
+			.card-main-link:focus-visible {
+				outline: 2px solid var(--teal);
+				outline-offset: -2px;
 			}
 			.card:hover {
 				transform: translateY(-3px);
@@ -566,6 +577,69 @@
 				background: rgba(9, 11, 18, 0.62);
 				color: var(--amber);
 				border: 1px solid rgba(251, 191, 36, 0.3);
+			}
+			.empire-btn {
+				position: absolute;
+				bottom: 9px;
+				right: 9px;
+				z-index: 3;
+				width: 34px;
+				height: 34px;
+				border-radius: 10px;
+				background: rgba(9, 11, 18, 0.78);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				backdrop-filter: blur(8px);
+				color: #e2e8f0;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition:
+					transform 0.15s ease,
+					background 0.15s ease,
+					border-color 0.15s ease,
+					color 0.15s ease,
+					box-shadow 0.15s ease;
+			}
+			.empire-btn:hover {
+				transform: scale(1.08);
+				background: rgba(245, 158, 11, 0.22);
+				border-color: rgba(251, 191, 36, 0.75);
+				color: var(--amber);
+				box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+			}
+			.empire-btn.is-direct {
+				border-color: rgba(94, 234, 212, 0.55);
+				color: var(--teal);
+			}
+			.empire-btn.is-direct::after {
+				content: "";
+				position: absolute;
+				top: -3px;
+				right: -3px;
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: var(--teal);
+				border: 1.5px solid #090b12;
+			}
+			.empire-btn:focus-visible {
+				outline: 2px solid var(--amber);
+				outline-offset: 2px;
+			}
+			.settings-meta {
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				color: var(--text-dim);
+				background: var(--surface);
+				border: 1px solid var(--border-soft);
+				border-radius: var(--radius-sm);
+				padding: 10px 12px;
+				margin-bottom: 16px;
+				line-height: 1.5;
+			}
+			.settings-meta strong {
+				color: var(--teal);
 			}
 
 			.card-body {
@@ -1029,6 +1103,29 @@
 							></path>
 						</svg>
 					</button>
+					<button
+						class="icon-btn"
+						id="settingsBtn"
+						type="button"
+						title="EmpireBestTV domain settings"
+						aria-label="EmpireBestTV domain settings"
+					>
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<circle cx="12" cy="12" r="3"></circle>
+							<path
+								d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+							></path>
+						</svg>
+					</button>
 				</div>
 			</div>
 
@@ -1062,7 +1159,8 @@
 
 			<footer class="foot">
 				Data via <span>TVmaze</span> · cards link out to
-				<span>IMDb</span> · lists are saved on this device
+				<span>IMDb</span> &amp; <span>EmpireBestTV</span> · lists are
+				saved on this device
 			</footer>
 		</div>
 
@@ -1173,6 +1271,59 @@
 			</div>
 		</div>
 
+		<div class="modal-overlay" id="settingsOverlay" hidden>
+			<div
+				class="modal"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="settingsModalTitle"
+			>
+				<h2 id="settingsModalTitle">EmpireBestTV Settings</h2>
+				<p class="hint">
+					Set the active unfiltered mirror domain for EmpireBestTV.
+					Every card button will open the direct series page if listed
+					in <code>empire_links.json</code>, or fall back to the
+					site’s search page automatically.
+				</p>
+				<div class="field">
+					<label for="empireBaseUrlInput">Base domain URL</label>
+					<input
+						type="url"
+						id="empireBaseUrlInput"
+						placeholder="https://ebtvmovie38.cfd"
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</div>
+				<div class="settings-meta" id="empireLinksStatus"></div>
+				<div class="modal-actions">
+					<button
+						class="ghost-btn"
+						id="settingsResetBtn"
+						type="button"
+					>
+						Reset default
+					</button>
+					<div class="modal-actions-right">
+						<button
+							class="ghost-btn"
+							id="settingsCancelBtn"
+							type="button"
+						>
+							Cancel
+						</button>
+						<button
+							class="primary-btn"
+							id="settingsSaveBtn"
+							type="button"
+						>
+							Save domain
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<script>
 			(() => {
 				"use strict";
@@ -1182,6 +1333,8 @@
 				const CACHE_KEY = "seriesHub.cache.v1";
 				const PREFS_KEY = "seriesHub.prefs.v1";
 				const LISTS_FILE = "lists.json";
+				const EMPIRE_LINKS_FILE = "empire_links.json";
+				const DEFAULT_EMPIRE_BASE_URL = "https://ebtvmovie38.cfd";
 				const API = "https://api.tvmaze.com";
 				const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -1276,6 +1429,8 @@
 
 				let lists = {};
 				let cache = {};
+				let empireLinks = {};
+				let empireBaseUrl = DEFAULT_EMPIRE_BASE_URL;
 				let activeList = null;
 				let sortMode = "avg_asc";
 				let searchQuery = "";
@@ -1320,9 +1475,130 @@
 				const loadFileSync = () => readJsonStorage(SYNC_KEY, null);
 				const saveFileSync = (data) => writeJsonStorage(SYNC_KEY, data);
 
+				const normalizeBaseUrl = (raw) => {
+					if (!raw) return null;
+					let trimmed = String(raw).trim();
+					if (!trimmed) return null;
+					if (!/^https?:\/\//i.test(trimmed)) {
+						trimmed = `https://${trimmed}`;
+					}
+					try {
+						const parsed = new URL(trimmed);
+						if (
+							parsed.protocol !== "https:" &&
+							parsed.protocol !== "http:"
+						) {
+							return null;
+						}
+						return parsed.origin;
+					} catch {
+						return null;
+					}
+				};
+
 				const loadPrefs = () => readJsonStorage(PREFS_KEY, {});
 				const savePrefs = () =>
-					writeJsonStorage(PREFS_KEY, { activeList, sortMode });
+					writeJsonStorage(PREFS_KEY, {
+						activeList,
+						sortMode,
+						empireBaseUrl,
+					});
+
+				const fetchEmpireLinksFile = async () => {
+					try {
+						const r = await fetch(EMPIRE_LINKS_FILE, {
+							cache: "no-store",
+						});
+						if (!r.ok) return {};
+						const json = await r.json();
+						if (
+							!json ||
+							typeof json !== "object" ||
+							Array.isArray(json)
+						)
+							return {};
+						const normalized = {};
+						Object.entries(json).forEach(([k, v]) => {
+							if (typeof v === "string" && v.trim()) {
+								normalized[k.trim().toLowerCase()] = v.trim();
+							}
+						});
+						return normalized;
+					} catch {
+						return {};
+					}
+				};
+
+				const resolveEmpireTarget = (rawTitle, displayTitle = "") => {
+					const base =
+						normalizeBaseUrl(empireBaseUrl) ||
+						DEFAULT_EMPIRE_BASE_URL;
+					const parsed = parseEntry(rawTitle || displayTitle || "");
+					const candidates = [
+						rawTitle,
+						parsed.raw,
+						displayTitle && parsed.year
+							? `${displayTitle} (${parsed.year})`
+							: null,
+						parsed.title,
+						displayTitle,
+					]
+						.filter(Boolean)
+						.map((s) => String(s).trim().toLowerCase());
+
+					let matched = null;
+					for (const key of candidates) {
+						if (empireLinks[key]) {
+							matched = empireLinks[key];
+							break;
+						}
+					}
+
+					if (matched) {
+						let path = matched;
+						if (/^https?:\/\//i.test(matched)) {
+							try {
+								const u = new URL(matched);
+								path = `${u.pathname}${u.search}`;
+							} catch {
+								path = "";
+							}
+						}
+						if (path && !path.startsWith("/")) {
+							path = `/${path}`;
+						}
+						if (path) {
+							return { url: `${base}${path}`, isDirect: true };
+						}
+					}
+
+					const queryText = parsed.title || displayTitle || "";
+					const params = new URLSearchParams({
+						q: queryText,
+						page: "1",
+					});
+					return {
+						url: `${base}/search?${params.toString()}`,
+						isDirect: false,
+					};
+				};
+
+				const empireButtonHtml = (rawTitle, displayTitle = "") => {
+					const { url, isDirect } = resolveEmpireTarget(
+						rawTitle,
+						displayTitle,
+					);
+					const safeHref = sanitizeUrl(url) || "#";
+					const label = isDirect
+						? "Open direct page on EmpireBestTV"
+						: "Search on EmpireBestTV";
+					return `<a class="empire-btn${isDirect ? " is-direct" : ""}" href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">
+						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M3 7l4.5 4.5L12 5l4.5 6.5L21 7l-2 11H5L3 7z"></path>
+							<path d="M5 20h14"></path>
+						</svg>
+					</a>`;
+				};
 
 				const fetchListsFile = async () => {
 					try {
@@ -1686,7 +1962,7 @@
 					const div = document.createElement("div");
 					div.className = "card error";
 					div.innerHTML = `
-						<div class="poster-wrap"><div class="no-art">🔍<br>No match</div></div>
+						<div class="poster-wrap"><div class="no-art">🔍<br>No match</div>${empireButtonHtml(record.queryTitle)}</div>
 						<div class="card-body">
 							<h3>${escapeHtml(record.queryTitle)}</h3>
 							<div class="err-note">Couldn’t find this title. Check the spelling, or try a more specific name.</div>
@@ -1696,11 +1972,9 @@
 				};
 
 				const buildCard = (record, minAvg, maxAvg) => {
-					const a = document.createElement("a");
-					a.className = "card";
-					a.href = sanitizeUrl(record.imdbUrl) || "#";
-					a.target = "_blank";
-					a.rel = "noopener noreferrer";
+					const card = document.createElement("article");
+					card.className = "card";
+					const mainHref = sanitizeUrl(record.imdbUrl) || "#";
 
 					const range = maxAvg - minAvg;
 					let pct =
@@ -1734,11 +2008,13 @@
 								);
 					const badgeLabel = isImdb ? "IMDb ↗" : "TVmaze ↗";
 
-					a.innerHTML = `
+					card.innerHTML = `
+						<a class="card-main-link" href="${escapeHtml(mainHref)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(record.title)} on ${isImdb ? "IMDb" : "TVmaze"}"></a>
 						<div class="poster-wrap">
 							${safePoster ? `<img src="${escapeHtml(safePoster)}" alt="${escapeHtml(record.title)} poster" loading="lazy">` : `<div class="no-art">${escapeHtml(record.title)}</div>`}
 							<div class="badge badge-runtime">${Math.round(record.avgRuntime)}m/ep</div>
 							<div class="badge badge-imdb">${badgeLabel}</div>
+							${empireButtonHtml(record.queryTitle, record.title)}
 						</div>
 						<div class="card-body">
 							<h3>${escapeHtml(record.title)}</h3>
@@ -1753,7 +2029,7 @@
 							<span class="total">${fmtDuration(record.totalRuntime)}</span>
 						</div>
 					`;
-					return a;
+					return card;
 				};
 
 				const updateReadout = (records) => {
@@ -2287,6 +2563,78 @@
 						}
 					});
 
+				// ---------- EmpireBestTV settings modal ----------
+				const settingsOverlay =
+					document.getElementById("settingsOverlay");
+				const empireBaseUrlInput = document.getElementById(
+					"empireBaseUrlInput",
+				);
+				const empireLinksStatus =
+					document.getElementById("empireLinksStatus");
+
+				const updateEmpireStatusText = () => {
+					const count = Object.keys(empireLinks).length;
+					empireLinksStatus.innerHTML =
+						count > 0
+							? `Direct links loaded from <code>empire_links.json</code>: <strong>${count}</strong> · Unmatched titles open search.`
+							: `No <code>empire_links.json</code> loaded yet — all card buttons currently open the search page on your chosen domain.`;
+				};
+
+				document
+					.getElementById("settingsBtn")
+					.addEventListener("click", () => {
+						empireBaseUrlInput.value = empireBaseUrl;
+						empireBaseUrlInput.style.borderColor = "";
+						updateEmpireStatusText();
+						settingsOverlay.hidden = false;
+						empireBaseUrlInput.focus();
+						empireBaseUrlInput.select();
+					});
+
+				document
+					.getElementById("settingsCancelBtn")
+					.addEventListener("click", () => {
+						settingsOverlay.hidden = true;
+					});
+
+				settingsOverlay.addEventListener("click", (e) => {
+					if (e.target === settingsOverlay) {
+						settingsOverlay.hidden = true;
+					}
+				});
+
+				document
+					.getElementById("settingsResetBtn")
+					.addEventListener("click", () => {
+						empireBaseUrlInput.value = DEFAULT_EMPIRE_BASE_URL;
+						empireBaseUrlInput.style.borderColor = "";
+					});
+
+				document
+					.getElementById("settingsSaveBtn")
+					.addEventListener("click", () => {
+						const normalized = normalizeBaseUrl(
+							empireBaseUrlInput.value,
+						);
+						if (!normalized) {
+							empireBaseUrlInput.style.borderColor =
+								"var(--danger)";
+							return;
+						}
+						empireBaseUrlInput.style.borderColor = "";
+						empireBaseUrl = normalized;
+						savePrefs();
+						settingsOverlay.hidden = true;
+						renderResolvedGrid();
+						showToast(`EmpireBestTV domain set to ${normalized}`);
+					});
+
+				document.addEventListener("keydown", (e) => {
+					if (e.key === "Escape" && !settingsOverlay.hidden) {
+						settingsOverlay.hidden = true;
+					}
+				});
+
 				// ---------- boot ----------
 				(async () => {
 					cache = loadCache();
@@ -2297,10 +2645,18 @@
 					) {
 						sortMode = prefs.sortMode;
 					}
+					const savedDomain = normalizeBaseUrl(prefs.empireBaseUrl);
+					if (savedDomain) {
+						empireBaseUrl = savedDomain;
+					}
 
 					const saved = loadSavedLists();
 					const lastFile = loadFileSync();
-					const fromFile = await fetchListsFile();
+					const [fromFile, loadedEmpireLinks] = await Promise.all([
+						fetchListsFile(),
+						fetchEmpireLinksFile(),
+					]);
+					empireLinks = loadedEmpireLinks || {};
 
 					if (fromFile) {
 						// Smart merge: keep user's custom lists & unchanged local edits,
@@ -2340,4 +2696,3 @@
 		</script>
 	</body>
 </html>
-
